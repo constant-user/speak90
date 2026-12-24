@@ -48,9 +48,9 @@ function renderTop(){
   if(state.xpDay !== t){ state.xpDay = t; state.xp = 0; }
   let sc = 0;
   if(state.streak.last === t || state.streak.last === yesterdayKey()) sc = state.streak.count;
-  $("#streakBadge").textContent = `🔥 ${sc}`;
-  $("#hStreak").textContent = `🔥 ${sc}`;
-  $("#xpChip").textContent = `⭐ ${state.xp}/${state.goal} XP`;
+  $("#streakBadge").innerHTML = ico("flame") + `<span>${sc}</span>`;
+  $("#hStreak").innerHTML = ico("flame") + `&nbsp;${sc}`;
+  $("#xpChip").innerHTML = ico("star") + `<span>${state.xp}/${state.goal} XP</span>`;
   const pct = Math.min(100, Math.round(state.xp / state.goal * 100));
   $("#miniFill").style.width = pct + "%";
   $("#goalFill").style.width = pct + "%";
@@ -142,10 +142,15 @@ function similarity(a,b){
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function wordOf(lang, w){ const list = lang==="zh" ? ZH_WORDS : AR_WORDS; return list.find(x => x.w === w); }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+/* SVG-иконка из спрайта (index.html) */
+function ico(n, cls){ return `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${n}"/></svg>`; }
+/* убрать пиктограммы-эмодзи из служебных строк (тосты, подсказки) */
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{2716}\u{2718}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+function stripEmoji(s){ return String(s).replace(EMOJI_RE, "").replace(/\s{2,}/g, " ").trim(); }
 function toast(msg){
   let el = $("#toast");
   if(!el){ el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
-  el.textContent = msg; el.classList.add("show");
+  el.textContent = stripEmoji(msg); el.classList.add("show");
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
@@ -171,11 +176,11 @@ document.addEventListener("click", e => {
    КУРС (структура SuperChinese: Слова → Грамматика → Диалог → Тест → Речь)
 ============================================================ */
 const STAGES = [
-  {id:"vocab",    icon:"📚", name:"Слова"},
-  {id:"grammar",  icon:"✏️", name:"Грамматика"},
-  {id:"dialogue", icon:"💬", name:"Диалог"},
-  {id:"test",     icon:"📝", name:"Тест"},
-  {id:"speak",    icon:"🎤", name:"Речь"},
+  {id:"vocab",    icon:"book", name:"Слова"},
+  {id:"grammar",  icon:"pencil", name:"Грамматика"},
+  {id:"dialogue", icon:"message", name:"Диалог"},
+  {id:"test",     icon:"clipboard", name:"Тест"},
+  {id:"speak",    icon:"mic", name:"Речь"},
 ];
 let cLang = "zh";       // язык курса
 let cur = null;         // {lang, uid, stage}
@@ -214,20 +219,20 @@ function renderCourse(){
     const isNext = next && next.lang === cLang && next.uid === u.id;
     const unlocked = unitUnlocked(cLang, ui);
     return `<div class="unit ${n === 5 ? "done" : ""} ${isNext ? "current" : ""} ${unlocked ? "" : "locked"}" data-uid="${u.id}" data-i="${ui}">
-      <div class="unit-n">${unlocked ? u.n : "🔒"}</div>
+      <div class="unit-n">${unlocked ? u.n : ico("lock")}</div>
       <div class="unit-main">
         <div class="unit-t">${u.title}</div>
         <div class="unit-goal">${u.goal}</div>
         <div class="unit-dots">${st.map(d => `<span class="dot ${d ? "on" : ""}"></span>`).join("")}
           <span class="unit-cap">${n}/5</span></div>
       </div>
-      <div class="unit-status">${!unlocked ? "" : n === 5 ? "✓" : isNext ? "▶" : "→"}</div>
+      <div class="unit-status">${!unlocked ? "" : n === 5 ? ico("check") : isNext ? ico("play") : ico("chevron-right")}</div>
     </div>`;
   }).join("");
   $$("#unitsList .unit").forEach(el => el.onclick = () => {
     const ui = +el.dataset.i;
     if(!unitUnlocked(cLang, ui)){
-      toast(`🔒 Юнит ${UNITS[cLang][ui].n} откроется после прохождения юнита ${UNITS[cLang][ui].n - 1}`);
+      toast(`Юнит ${UNITS[cLang][ui].n} откроется после прохождения юнита ${UNITS[cLang][ui].n - 1}`);
       return;
     }
     openLesson(cLang, el.dataset.uid);
@@ -288,7 +293,7 @@ function renderStage(){
   if(stage !== 4) cur.forceSpeak = false;
   $("#lessonStepper").innerHTML = STAGES.map((s,i) => `
     <button class="step ${st[i] ? "done" : ""} ${i === stage ? "active" : ""}" data-i="${i}">
-      <span class="step-ic">${s.icon}</span>
+      <span class="step-ic">${ico(s.icon)}</span>
       <span class="step-t">${i+1}. ${s.name}</span>
       <span class="step-chk">${st[i] ? "✓" : ""}</span>
     </button>`).join("");
@@ -316,8 +321,8 @@ function renderStage(){
 ============================================================ */
 function lessonXp(n){ if(cur) cur.xp = (cur.xp || 0) + n; addXp(n); }
 
-function stageHead(title, hint){
-  return `<div class="stage-head"><h3>${title}</h3><p class="muted">${hint}</p></div>`;
+function stageHead(title, hint, icon){
+  return `<div class="stage-head"><h3>${icon ? ico(icon) : ""}${title}</h3><p class="muted">${hint}</p></div>`;
 }
 function stageDoneBar(i, done, xp){
   if(done) return `<div class="stage-ok">✓ Этап пройден — можно перейти дальше</div>`;
@@ -404,7 +409,7 @@ function runExam(box, cfg){
       <div class="quiz-card">
         <div class="quiz-score bad">${ok}/${qs.length} · ${pct}%</div>
         <p class="muted">Чтобы закрыть этап, нужно ≥${passPct}%. Материал повторён — попробуйте ещё раз.</p>
-        <button class="btn primary" id="exRetry" style="margin-top:14px">↻ Повторить проверку</button>
+        <button class="btn primary" id="exRetry" style="margin-top:14px"><svg class="ic"><use href="#i-rotate"/></svg>Повторить проверку</button>
       </div>`;
     box.querySelector("#exRetry").onclick = () => { i = 0; ok = 0; draw(); };
   };
@@ -472,12 +477,12 @@ function renderLessonSummary(body, lang, u){
   const next = UNITS[lang][idx + 1];
   body.innerHTML = `
     <div class="quiz-card">
-      <div class="pims-done">🎉 Юнит ${u.n} пройден!</div>
+      <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Юнит ${u.n} пройден!</div>
       <div class="quiz-score ok">+${cur.xp || 0} XP за урок</div>
       <p class="muted">Все 5 этапов закрыты: слова · грамматика · диалог · тест · речь.
         Прогресс сохранён на устройстве.</p>
       <div class="hear-acts" style="margin-top:16px">
-        <button class="btn" id="sumRepeat">🔁 Повторить речь</button>
+        <button class="btn" id="sumRepeat"><svg class="ic"><use href="#i-rotate"/></svg>Повторить речь</button>
         ${next
           ? `<button class="btn primary" id="sumNext">Следующий юнит →</button>`
           : `<button class="btn primary" id="sumDone">К юнитам ✓</button>`}
@@ -488,18 +493,18 @@ function renderLessonSummary(body, lang, u){
   const nx = body.querySelector("#sumNext");
   if(nx) nx.onclick = () => { cur.xp = 0; openLesson(lang, next.id); };
   const dn = body.querySelector("#sumDone");
-  if(dn) dn.onclick = () => { closeLesson(); toast("🎉 Курс пройден — закрепляйте речь в аудио и говорении"); };
+  if(dn) dn.onclick = () => { closeLesson(); toast("Курс пройден — закрепляйте речь в аудио и говорении"); };
 }
 
 /* ---- Этап 1: Слова — изучение + проверка ≥80% ---- */
 function renderVocabStage(body, lang, u, done){
   const list = lang === "zh" ? ZH_WORDS : AR_WORDS;
   const words = u.vocab.map(w => list.find(x => x.w === w)).filter(Boolean);
-  const head = stageHead("📚 Слова юнита",
-    "Прослушайте и повторите каждое слово вслух. Дальше — проверка: вспомнили ≥80% слов, этап закрыт.");
+  const head = stageHead("Слова юнита",
+    "Прослушайте и повторите каждое слово вслух. Дальше — проверка: вспомнили ≥80% слов, этап закрыт.", "book");
   if(done){
     body.innerHTML = head + stageDoneBar(0, true, 0) +
-      `<button class="btn" id="vocabRepeat" style="margin-top:12px">↻ Повторить слова</button>`;
+      `<button class="btn" id="vocabRepeat" style="margin-top:12px"><svg class="ic"><use href="#i-rotate"/></svg>Повторить слова</button>`;
     body.querySelector("#vocabRepeat").onclick = () => renderVocabStage(body, lang, u, false);
     return;
   }
@@ -509,7 +514,7 @@ function renderVocabStage(body, lang, u, done){
       return `<div class="word ${lang}">
         <div class="word-top">
           <div><div class="word-main">${o.w}</div><div class="word-pron">${pron || ""}</div></div>
-          <button class="speak" data-say="${o.w}">🔊</button>
+          <button class="speak" data-say="${o.w}"><svg class="ic"><use href="#i-volume"/></svg></button>
         </div>
         <div class="word-ru">${o.ru}</div>
       </div>`;
@@ -518,7 +523,7 @@ function renderVocabStage(body, lang, u, done){
   body.querySelectorAll(".speak").forEach(b => b.onclick = () => speak(b.dataset.say, lang));
   runExam(body.querySelector("#examBox"), {
     stage: 0, xp: 10, lang,
-    title: "📚 Проверка слов",
+    title: "Проверка слов",
     hint: "Выберите перевод. Нужно ≥80% верных — тогда этап «Слова» закроется автоматически.",
     qs: buildVocabQs(words, lang),
     onPass: () => completeStage(0, 10),
@@ -527,11 +532,11 @@ function renderVocabStage(body, lang, u, done){
 
 /* ---- Этап 2: Грамматика — чтение + проверка примеров ---- */
 function renderGrammarStage(body, lang, u, done){
-  const head = stageHead("✏️ Грамматика",
-    "Короткие заметки с примерами. Прочитайте примеры вслух — потом проверка: правильно ли вы поняли примеры.");
+  const head = stageHead("Грамматика",
+    "Короткие заметки с примерами. Прочитайте примеры вслух — потом проверка: правильно ли вы поняли примеры.", "pencil");
   if(done){
     body.innerHTML = head + stageDoneBar(1, true, 0) +
-      `<button class="btn" id="grRepeat" style="margin-top:12px">↻ Повторить правила</button>`;
+      `<button class="btn" id="grRepeat" style="margin-top:12px"><svg class="ic"><use href="#i-rotate"/></svg>Повторить правила</button>`;
     body.querySelector("#grRepeat").onclick = () => renderGrammarStage(body, lang, u, false);
     return;
   }
@@ -543,14 +548,14 @@ function renderGrammarStage(body, lang, u, done){
         <div class="ex-list">${g.ex.map(([t,r]) => `
           <div class="ex">
             <div class="ex-t ${lang}">${t}</div><div class="ex-r">${r}</div>
-            <button class="speak" data-say="${t.replace(/"/g,"&quot;")}">🔊</button>
+            <button class="speak" data-say="${t.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
           </div>`).join("")}</div>
       </div>`).join("") +
     `<div id="examBox"></div>`;
   body.querySelectorAll(".speak").forEach(b => b.onclick = () => speak(b.dataset.say, lang));
   runExam(body.querySelector("#examBox"), {
     stage: 1, xp: 10, lang,
-    title: "✏️ Проверка примеров",
+    title: "Проверка примеров",
     hint: "Прочитайте пример на целевом языке и выберите его перевод. Нужно ≥80%.",
     qs: buildGrammarQs(u, lang),
     onPass: () => completeStage(1, 10),
@@ -559,21 +564,21 @@ function renderGrammarStage(body, lang, u, done){
 
 /* ---- Этап 3: Диалог — прослушивание + понимание на слух/чтение ---- */
 function renderDialogueStage(body, lang, u, done){
-  const head = stageHead("💬 Диалог",
-    "Тап по строке — показать перевод. Сначала прослушайте целиком, потом — проверка на понимание.");
+  const head = stageHead("Диалог",
+    "Тап по строке — показать перевод. Сначала прослушайте целиком, потом — проверка на понимание.", "message");
   if(done){
     body.innerHTML = head + stageDoneBar(2, true, 0) +
-      `<button class="btn" id="dlRepeat" style="margin-top:12px">↻ Повторить диалог</button>`;
+      `<button class="btn" id="dlRepeat" style="margin-top:12px"><svg class="ic"><use href="#i-rotate"/></svg>Повторить диалог</button>`;
     body.querySelector("#dlRepeat").onclick = () => renderDialogueStage(body, lang, u, false);
     return;
   }
   body.innerHTML = head +
-    `<div style="margin-bottom:14px"><button class="btn" id="playAll">▶ Прослушать диалог</button></div>` +
+    `<div style="margin-bottom:14px"><button class="btn" id="playAll"><svg class="ic"><use href="#i-play"/></svg>Прослушать диалог</button></div>` +
     `<div class="dialogue ${lang}">${u.dialogue.map(([t,r],i) => `
       <div class="dl-line" data-i="${i}">
         <div class="dl-target">${t}</div>
         <div class="dl-ru" hidden>${r}</div>
-        <button class="speak" data-say="${t.replace(/"/g,"&quot;")}">🔊</button>
+        <button class="speak" data-say="${t.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
       </div>`).join("")}</div>
     <div id="examBox"></div>`;
   body.querySelectorAll(".dl-line").forEach(el => el.onclick = e => {
@@ -586,7 +591,7 @@ function renderDialogueStage(body, lang, u, done){
   };
   runExam(body.querySelector("#examBox"), {
     stage: 2, xp: 15, lang,
-    title: "💬 Проверка понимания",
+    title: "Проверка понимания",
     hint: "Выберите верную реплику / перевод. Нужно ≥80%.",
     qs: buildDialogueQs(u, lang),
     onPass: () => completeStage(2, 15),
@@ -618,7 +623,7 @@ function buildQuiz(lang, u){
   // 1× аудио → перевод
   {
     const w = words[Math.floor(Math.random()*words.length)];
-    qs.push({type:"audio", prompt:"🔊 Послушайте и выберите перевод", sub:"", opts:pickOpts(w,"ru"), ans:w.ru, say:w.w});
+    qs.push({type:"audio", prompt:`${ico("volume")} Послушайте и выберите перевод`, sub:"", opts:pickOpts(w,"ru"), ans:w.ru, say:w.w});
   }
   // 1× ввод перевода
   {
@@ -635,9 +640,9 @@ function buildQuiz(lang, u){
 }
 function renderTestStage(body, lang, u, done){
   if(done){
-    body.innerHTML = stageHead("📝 Тест", "Проверка пройдена: ≥80% верных ответов.") +
+    body.innerHTML = stageHead("Тест", "Проверка пройдена: ≥80% верных ответов.", "clipboard") +
       stageDoneBar(3, true, 0) +
-      `<button class="btn" id="testAgain" style="margin-top:12px">↻ Пройти тест ещё раз</button>`;
+      `<button class="btn" id="testAgain" style="margin-top:12px"><svg class="ic"><use href="#i-rotate"/></svg>Пройти тест ещё раз</button>`;
     body.querySelector("#testAgain").onclick = () => renderTestStage(body, lang, u, false);
     return;
   }
@@ -654,13 +659,13 @@ function drawQuestion(body, done){
   const q = quiz.qs[quiz.i];
   const total = quiz.qs.length;
   body.innerHTML = `
-    <div class="stage-head"><h3>📝 Тест — вопрос ${quiz.i+1} из ${total}</h3>
+    <div class="stage-head"><h3>${ico("clipboard")}Тест — вопрос ${quiz.i+1} из ${total}</h3>
       <p class="muted">Нужно ≥80% верных ответов, чтобы закрыть этап (правило Pimsleur).</p>
       <div class="progress-bar"><div class="progress-fill" style="width:${quiz.correct/total*100}%"></div></div></div>
     <div class="quiz-card">
       <div class="quiz-prompt">${q.type === "audio" ? "" : q.prompt}</div>
       <div class="quiz-sub">${q.sub || ""}</div>
-      ${q.type === "audio" ? `<button class="btn" id="quizPlay">🔊 Прослушать</button>` : ""}
+      ${q.type === "audio" ? `<button class="btn" id="quizPlay"><svg class="ic"><use href="#i-volume"/></svg>Прослушать</button>` : ""}
       ${(q.type === "mc" || q.type === "audio") ? `<div class="mc-opts visible">${q.opts.map(o =>
         `<button class="mc-opt" data-o="${o.replace(/"/g,"&quot;")}">${o}</button>`).join("")}</div>` : ""}
       ${q.type === "input" ? `<div class="input-row visible">
@@ -720,7 +725,7 @@ function finishQuiz(body){
     <div class="quiz-score ${passed ? "ok" : "bad"}">${quiz.correct}/${total} · ${pct}%</div>
     ${passed
       ? `<p>Отлично! Этап «Тест» закрыт.</p><button class="btn primary" id="quizNext">Дальше →</button>`
-      : `<p>Нужно ≥80%. Повторите слова и попробуйте ещё раз.</p><button class="btn" id="quizRetry">↻ Пройти заново</button>`}`;
+      : `<p>Нужно ≥80%. Повторите слова и попробуйте ещё раз.</p><button class="btn" id="quizRetry"><svg class="ic"><use href="#i-rotate"/></svg>Пройти заново</button>`}`;
   lessonXp(quiz.correct * 5);
   if(passed){
     const already = uStages(quiz.lang, quiz.uid)[3];
@@ -735,11 +740,11 @@ function finishQuiz(body){
 /* ---- Этап 5: Речь (Rocket: запись + проверка произношения) ---- */
 function renderSpeakStage(body, lang, u, done, force){
   const phrases = (u.speaking || []).slice();
-  const head = stageHead("🎤 Речь",
-    "Прослушайте реплику и произнесите её вслух. Этап закрывается автоматически после отработки ≥80% реплик.");
+  const head = stageHead("Речь",
+    "Прослушайте реплику и произнесите её вслух. Этап закрывается автоматически после отработки ≥80% реплик.", "mic");
   if(done && !force){
     body.innerHTML = head + stageDoneBar(4, true, 0) +
-      `<button class="btn" id="spRepeat" style="margin-top:12px">🔁 Повторить речь</button>`;
+      `<button class="btn" id="spRepeat" style="margin-top:12px"><svg class="ic"><use href="#i-rotate"/></svg>Повторить речь</button>`;
     const rb = body.querySelector("#spRepeat");
     if(rb) rb.onclick = () => { cur.forceSpeak = true; renderStage(); };
     return;
@@ -759,10 +764,10 @@ function renderSpeakStage(body, lang, u, done, force){
       <div class="say-row" data-i="${i}">
         <div class="say-text ${lang}">${p}</div>
         <div class="say-acts">
-          <button class="speak" data-say="${p.replace(/"/g,"&quot;")}">🔊</button>
-          ${srOK ? `<button class="btn say-check">🎤 Произнести</button>` : ""}
+          <button class="speak" data-say="${p.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
+          ${srOK ? `<button class="btn say-check"><svg class="ic"><use href="#i-mic"/></svg>Произнести</button>` : ""}
           <button class="btn say-ok">✓ Повторил</button>
-          <button class="btn mini rec-inline" title="Записать свою речь">🎙</button>
+          <button class="btn mini rec-inline" title="Записать свою речь"><svg class="ic"><use href="#i-record"/></svg></button>
         </div>
         <div class="say-res"></div>
       </div>`).join("")}</div>`;
@@ -784,7 +789,7 @@ function renderSpeakStage(body, lang, u, done, force){
     if(c) c.textContent = doneSet.size;
     if(doneSet.size >= need && !finished){
       finished = true;
-      toast(`🎤 ${doneSet.size}/${phrases.length} отработано — этап закрыт`);
+      toast(`${doneSet.size}/${phrases.length} отработано — этап закрыт`);
       setTimeout(() => { if(cur) completeStage(4, 15); }, 600);
     }
   };
@@ -799,13 +804,13 @@ function renderSpeakStage(body, lang, u, done, force){
     btn.onclick = async () => {
       btn.disabled = true; btn.textContent = "… Слушаю";
       const tr = await recognize(lang);
-      btn.disabled = false; btn.textContent = "🎤 Произнести";
+      btn.disabled = false; btn.innerHTML = ico("mic") + "Произнести";
       const res = row.querySelector(".say-res");
       if(tr == null){
         res.innerHTML = `<span class="muted">Распознавание недоступно — просто произнесите реплику и нажмите «✓ Повторил».</span>`;
       }else{
         const s = similarity(tr, text);
-        res.innerHTML = `<span class="${s >= 60 ? "ok" : "bad"}">Распознано: «${esc(tr)}» — совпадение ${s}% ${s >= 60 ? "✓" : "🔁"}</span>`;
+        res.innerHTML = `<span class="${s >= 60 ? "ok" : "bad"}">Распознано: «${esc(tr)}» — совпадение ${s}% ${s >= 60 ? "✓" : ico("rotate")}</span>`;
         lessonXp(3);
         if(s >= 60) markDone(i);   // произнесено верно ≥60% — реплика засчитана
       }
@@ -887,10 +892,10 @@ function pNext(){
     if(!card || !pStats) return;
     const rate = pStats.shown ? Math.round(pStats.reps / pStats.shown * 10) / 10 : 0;
     card.innerHTML = `
-      <div class="pims-done">✅ Сессия завершена</div>
+      <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Сессия завершена</div>
       <div class="pims-stats">Фраз показано: <b>${pStats.shown}</b> · повторов: <b>${pStats.reps}</b> · интервалов на фразу: <b>${rate}</b></div>
       <p class="muted">Правило 80%: если «знали» ≥80% фраз — сессия успешна, завтра следующая.</p>
-      <button class="btn primary" id="pimsAgain">↻ Ещё раз</button>`;
+      <button class="btn primary" id="pimsAgain"><svg class="ic"><use href="#i-rotate"/></svg>Ещё раз</button>`;
     card.querySelector("#pimsAgain").onclick = () => startPimsleur($("#audioArea"));
     return;
   }
@@ -910,7 +915,7 @@ function pDraw(){
     <button class="btn primary" id="pimsReveal">Показать ответ</button>
     <div class="pims-answer" id="pimsAnswer" hidden>
       <div class="pims-target ${aLang}">${cur.t}</div>
-      <button class="speak big" id="pimsSay">🔊</button>
+      <button class="speak big" id="pimsSay"><svg class="ic"><use href="#i-volume"/></svg></button>
       <div class="pims-grades">
         <button class="btn grade again" data-g="0">Не знал</button>
         <button class="btn grade hard" data-g="1">Почти</button>
@@ -966,13 +971,13 @@ function renderExplore(area){
         <div class="exp-row ${eSeen.has(i) ? "seen" : ""}" data-i="${i}">
           <div class="exp-ru">${p.ru}</div>
           <div class="exp-t ${aLang}">${p.t}</div>
-          <button class="speak" data-say="${p.t.replace(/"/g,"&quot;")}">🔊</button>
-          <button class="speak" data-say="${p.ru.replace(/"/g,"&quot;")}" title="по-русски">🇷🇺</button>
+          <button class="speak" data-say="${p.t.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
+          <button class="speak" data-say="${p.ru.replace(/"/g,"&quot;")}" data-ru="1" title="по-русски">RU</button>
         </div>`).join("")}</div>
     </div>`;
   area.querySelectorAll(".exp-row").forEach(row => row.onclick = e => {
     const b = e.target.closest(".speak");
-    if(b){ speak(b.dataset.say, b.textContent.includes("🇷🇺") ? "ru" : aLang); return; }
+    if(b){ speak(b.dataset.say, b.dataset.ru ? "ru" : aLang); return; }
     const i = +row.dataset.i;
     if(!eSeen.has(i)){
       eSeen.add(i); row.classList.add("seen");
@@ -1033,9 +1038,9 @@ function tNext(resume){
     if(!card) return;
     const pct = s.dictTotal ? Math.round(s.dictRight / s.dictTotal * 100) : 100;
     card.innerHTML = `
-      <div class="pims-done">✅ Тренировка завершена</div>
+      <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Тренировка завершена</div>
       <div class="pims-stats">Повторов пройдено: <b>${s.right}/${s.q.length}</b> · диктовка: ${pct >= 80 ? "отлично" : pct >= 60 ? "неплохо" : "повторите"}</div>
-      <button class="btn primary" id="trainAgain">↻ Ещё раз</button>`;
+      <button class="btn primary" id="trainAgain"><svg class="ic"><use href="#i-rotate"/></svg>Ещё раз</button>`;
     card.querySelector("#trainAgain").onclick = () => startTrain($("#audioArea"));
     return;
   }
@@ -1046,13 +1051,13 @@ function tNext(resume){
     <div class="pims-top"><span>Фраза ${Math.min(Math.ceil((s.i+1)/5),5)} / 5</span><span>Повтор ${r} / 5</span></div>
     <div class="pims-prompt">${p.ru}</div>
     ${lastRep ? `<p class="muted">5-й повтор — диктовка: слушайте и выберите перевод.</p>
-      <button class="btn" id="trPlay">🔊 Слушать</button>
+      <button class="btn" id="trPlay"><svg class="ic"><use href="#i-volume"/></svg>Слушать</button>
       <div class="mc-opts visible" id="trOpts"></div>`
     : `<p class="muted">Вспомните и произнесите фразу, потом — «Показать».</p>
       <button class="btn primary" id="trReveal">Показать</button>
       <div class="pims-answer" id="trAnswer" hidden>
         <div class="pims-target ${aLang}">${p.t}</div>
-        <button class="speak big" id="trSay">🔊</button>
+        <button class="speak big" id="trSay"><svg class="ic"><use href="#i-volume"/></svg></button>
         <button class="btn primary" id="trNext">Далее →</button>
       </div>`}`;
   if(lastRep){
@@ -1144,12 +1149,12 @@ function frontHtml(w, lang, mode){
   if(mode === "w")   return `<div class="flash-big ${lang}">${w.w}</div>`;
   if(mode === "wp")  return `<div class="flash-big ${lang}">${w.w}</div><div class="flash-pron">${pron||""}</div>`;
   if(mode === "p")   return `<div class="flash-pron big">${pron||w.w}</div>`;
-  return `<div class="flash-pron big">${pron||w.w}</div><button class="speak" style="margin-top:12px">🔊</button>`;
+  return `<div class="flash-pron big">${pron||w.w}</div><button class="speak" style="margin-top:12px"><svg class="ic"><use href="#i-volume"/></svg></button>`;
 }
 function backHtml(w, lang){
   const pron = lang === "zh" ? w.p : w.tr;
   return `<div class="flash-big ${lang}">${w.w}</div><div class="flash-pron">${pron||""}</div>
-    <div class="flash-ru">${w.ru}</div><button class="speak" style="margin-top:10px">🔊</button>`;
+    <div class="flash-ru">${w.ru}</div><button class="speak" style="margin-top:10px"><svg class="ic"><use href="#i-volume"/></svg></button>`;
 }
 
 function showCard(){
@@ -1165,7 +1170,7 @@ function showCard(){
   $("#mcOpts").hidden = true; $("#mcOpts").classList.remove("visible");
   $("#mcOpts").removeAttribute("data-lock");
   $("#inputRow").hidden = true; $("#inputRow").classList.remove("visible");
-  $("#flashHint").textContent = "Тап — перевернуть · свайп ←/→ — оценка · 🔊 повторить";
+  $("#flashHint").textContent = "Тап — перевернуть · свайп ←/→ — оценка";
 
   const test = state.cardTest;
   if(test === "self"){
@@ -1268,7 +1273,7 @@ function grade(g){
   if(idx >= queue.length){
     $("#flashWrap").hidden = true;
     renderCardsStats(); renderWords(); renderHome();
-    toast("✅ Сессия завершена!");
+    toast("Сессия завершена");
     return;
   }
   showCard();
@@ -1318,8 +1323,8 @@ function renderSpeak(){
 function drawHear(area){
   if(hearI >= hearQ.length){
     area.innerHTML = `
-      <div class="card pims-done">✅ Готово! Все 6 фраз прослушаны и произнесены.
-        <div style="margin-top:10px"><button class="btn primary" id="hearAgain">↻ Новая серия</button></div></div>`;
+      <div class="card pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Готово! Все 6 фраз прослушаны и произнесены.
+        <div style="margin-top:10px"><button class="btn primary" id="hearAgain"><svg class="ic"><use href="#i-rotate"/></svg>Новая серия</button></div></div>`;
     $("#hearAgain").onclick = () => { hearQ = shuffle(collectPhrases(sLang,"all")).slice(0,6); hearI = 0; drawHear(area); };
     return;
   }
@@ -1327,14 +1332,14 @@ function drawHear(area){
   area.innerHTML = `
     <div class="card hear-card">
       <div class="pims-top"><span>Фраза ${hearI+1} / ${hearQ.length}</span></div>
-      <div class="hear-play"><button class="btn big-play" id="hearPlay">🔊 Слушать</button>
+      <div class="hear-play"><button class="btn big-play" id="hearPlay"><svg class="ic"><use href="#i-volume"/></svg>Слушать</button>
         <p class="muted">Прослушайте, произнесите вслух, потом — «Показать».</p></div>
       <div class="hear-rev" id="hearRev" hidden>
         <div class="pims-target ${sLang}">${it.t}</div>
         <div class="hear-ru">${it.ru}</div>
         <div class="hear-acts">
-          <button class="btn" id="hearSay2">🔊 Ещё раз</button>
-          <button class="btn" id="hearCheck">🎤 Произнести</button>
+          <button class="btn" id="hearSay2"><svg class="ic"><use href="#i-volume"/></svg>Ещё раз</button>
+          <button class="btn" id="hearCheck"><svg class="ic"><use href="#i-mic"/></svg>Произнести</button>
           <button class="btn primary" id="hearNext">Далее →</button>
         </div>
         <div class="say-res" id="hearRes"></div>
@@ -1354,13 +1359,13 @@ function drawHear(area){
     const btn = $("#hearCheck");
     btn.disabled = true; btn.textContent = "… Слушаю";
     const tr = await recognize(sLang);
-    btn.disabled = false; btn.textContent = "🎤 Произнести";
+    btn.disabled = false; btn.innerHTML = ico("mic") + "Произнести";
     const res = $("#hearRes");
     if(tr == null){
       res.innerHTML = `<span class="muted">Распознавание недоступно (нужен Chrome/Edge) — просто произнесите вслух.</span>`;
     }else{
       const s = similarity(tr, it.t);
-      res.innerHTML = `<span class="${s >= 60 ? "ok" : "bad"}">«${esc(tr)}» — совпадение ${s}% ${s >= 60 ? "✓" : "🔁"}</span>`;
+      res.innerHTML = `<span class="${s >= 60 ? "ok" : "bad"}">«${esc(tr)}» — совпадение ${s}% ${s >= 60 ? "✓" : ico("rotate")}</span>`;
       addXp(3);
     }
   };
@@ -1374,7 +1379,7 @@ function drawRole(area){
       <div class="role-bar">
         <select id="roleUnit">${UNITS[sLang].map(x =>
           `<option value="${x.id}" ${x.id === roleUnitId ? "selected" : ""}>Юнит ${x.n}: ${x.title}</option>`).join("")}</select>
-        <button class="btn" id="rolePlayAll">▶ Диалог целиком</button>
+        <button class="btn" id="rolePlayAll"><svg class="ic"><use href="#i-play"/></svg>Диалог целиком</button>
       </div>
       <div class="dialogue ${sLang}">${u.dialogue.map(([t,r],i) => `
         <div class="dl-line" data-i="${i}">
@@ -1383,10 +1388,10 @@ function drawRole(area){
             <div class="dl-target">${t}</div>
             <div class="dl-ru">${r}</div>
           </div>
-          <button class="speak" data-say="${t.replace(/"/g,"&quot;")}">🔊</button>
-          <button class="btn mini rec-inline">🎤</button>
+          <button class="speak" data-say="${t.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
+          <button class="btn mini rec-inline"><svg class="ic"><use href="#i-mic"/></svg></button>
         </div>`).join("")}</div>
-      <p class="muted">Запишите только СВОИ реплики (A или B — на выбор), прослушайте и сравните с 🔊.</p>
+      <p class="muted">Запишите только СВОИ реплики (A или B — на выбор), прослушайте и сравните с эталонной озвучкой.</p>
     </div>`;
   $("#roleUnit").onchange = e => { roleUnitId = e.target.value; drawRole(area); };
   $("#rolePlayAll").onclick = () => u.dialogue.forEach(([t], i) => sched(() => speak(t, sLang), i * 2600));
@@ -1399,9 +1404,9 @@ function drawMono(area){
     <div class="card">
       <div class="practice-list">${PRACTICE[sLang].map((t,i) => `
         <div class="prac"><span class="prac-n">${i+1}</span><span>${t}</span>
-          <button class="prac-say" title="Пример">🔊</button>
-          <button class="btn mini rec-inline">🎤</button></div>`).join("")}</div>
-      <p class="muted">Нажмите 🎤 — говорите по заданию, запись появится ниже. Пример 🎧 — эталонная фраза.</p>
+          <button class="prac-say" title="Пример"><svg class="ic"><use href="#i-volume"/></svg></button>
+          <button class="btn mini rec-inline"><svg class="ic"><use href="#i-mic"/></svg></button></div>`).join("")}</div>
+      <p class="muted">Нажмите микрофон — говорите по заданию, запись появится ниже. Рядом — эталонная фраза.</p>
     </div>`;
   const samples = sLang === "zh"
     ? ["你好，我叫…","我每天…","我觉得…"]
@@ -1415,9 +1420,9 @@ let inlineRec_ = null, inlineChunks = [], inlineBtn = null;
 async function inlineRec(btn){
   if(inlineRec_ && inlineRec_.state === "recording"){ stopInline(btn); toast("⏹ Запись остановлена"); return; }
   if(!(navigator.mediaDevices && window.MediaRecorder)){
-    toast("⚠️ Микрофон недоступен в этом браузере"); return;
+    toast("Микрофон недоступен в этом браузере"); return;
   }
-  if(inlineBtn && inlineBtn !== btn){ inlineBtn.textContent = "🎤"; }
+  if(inlineBtn && inlineBtn !== btn){ inlineBtn.innerHTML = ico("mic"); }
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     inlineChunks = [];
@@ -1427,16 +1432,16 @@ async function inlineRec(btn){
       stream.getTracks().forEach(t => t.stop());
       const blob = new Blob(inlineChunks, {type: inlineRec_.mimeType || "audio/webm"});
       const url = URL.createObjectURL(blob);
-      btn.classList.remove("recording"); btn.textContent = "🎤";
+      btn.classList.remove("recording"); btn.innerHTML = ico("mic");
       const holder = document.createElement("div");
       holder.className = "rec-item";
-      holder.innerHTML = `<div class="note-date">🎙 ${new Date().toLocaleTimeString("ru-RU")}</div>
+      holder.innerHTML = `<div class="note-date"><svg class="ic ic-sm"><use href="#i-record"/></svg> ${new Date().toLocaleTimeString("ru-RU")}</div>
         <audio class="rec-audio" controls src="${url}"></audio>`;
       btn.closest(".dl-line, .prac, .say-row, .card")?.appendChild(holder);
       // копия уходит в IndexedDB — запись останется в «Диктофоне» после перезагрузки
-      const ctx = btn.closest(".dl-line") ? "🎭 Роль-плей"
-                : btn.closest(".prac") ? "🗣 Монолог"
-                : btn.closest(".say-row") ? "🎤 Речь" : "🎙 Запись";
+      const ctx = btn.closest(".dl-line") ? "Роль-плей"
+                : btn.closest(".prac") ? "Монолог"
+                : btn.closest(".say-row") ? "Речь" : "Запись";
       await recPut({
         id: Date.now(), ts: Date.now(), blob,
         label: `${ctx} · ${sLang === "zh" ? "китайский" : "арабский"}`,
@@ -1446,23 +1451,26 @@ async function inlineRec(btn){
     };
     inlineRec_.start();
     inlineBtn = btn; btn.classList.add("recording"); btn.textContent = "■";
-  }catch(e){ toast("⚠️ Нет доступа к микрофону"); }
+  }catch(e){ toast("Нет доступа к микрофону"); }
 }
 function stopInline(btn){
   if(inlineRec_ && inlineRec_.state === "recording") inlineRec_.stop();
-  if(btn){ btn.textContent = "🎤"; }
+  if(btn){ btn.innerHTML = ico("mic"); }
 }
 
 /* ============================================================
    СЛОВАРЬ (Pleco): поиск, 1 тап → карточка
 ============================================================ */
 let wLang = "zh";
-const wThemes = ["мест","вопр","глаг","прил","сущ","врем","чис","фраз","частиц"];
+const wThemes = ["мест","вопр","глаг","прил","сущ","врем","чис","фраз","частиц","част"];
 const wThemeName = {
   zh:{мест:"местоимения",вопр:"вопросы",глаг:"глаголы",прил:"прилагательные",
-      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы"},
+      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы",част:"наречия"},
   ar:{мест:"местоимения",вопр:"вопросы",глаг:"глаголы",прил:"прилагательные",
-      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы/предлоги"}};
+      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы/предлоги",част:"наречия"}};
+
+let wLimit = 120;               // словарь большой — рисуем порциями
+const W_PAGE = 120;
 
 function renderWords(){
   const list = wLang === "zh" ? ZH_WORDS : AR_WORDS;
@@ -1478,27 +1486,34 @@ function renderWords(){
   });
 
   $("#wordCount").textContent = `изучено ${list.filter(w => state.learned[wLang]?.[w.w]).length} / ${list.length}`;
-  $("#wordsGrid").innerHTML = filtered.map(w => {
+  const page = filtered.slice(0, wLimit);
+  $("#wordsGrid").innerHTML = page.map(w => {
     const learned = state.learned[wLang]?.[w.w];
     const inSrs = !!srsGet(wLang, w.w);
     const pron = wLang === "zh" ? w.p : w.tr;
     return `<div class="word ${wLang} ${learned ? "learned" : ""}" data-w="${w.w}">
-      <div class="word-star">${learned ? "✓" : ""}${inSrs ? "🗃" : ""}</div>
+      <div class="word-star">${learned ? "✓" : ""}${inSrs ? `<svg class="ic ic-sm"><use href="#i-layers"/></svg>` : ""}</div>
       <div class="word-top">
         <div>
           <div class="word-main">${w.w}</div>
           <div class="word-pron">${pron || ""}</div>
         </div>
-        <button class="speak" title="Прослушать">🔊</button>
+        <button class="speak" title="Прослушать"><svg class="ic"><use href="#i-volume"/></svg></button>
       </div>
       <div class="word-ru">${w.ru}</div>
       <span class="word-tag">${wThemeName[wLang][w.t] || w.t}</span>
       <div class="word-acts" hidden>
         <button class="wa" data-a="learn">${learned ? "✗ Снять ✓" : "✓ Выучено"}</button>
-        <button class="wa" data-a="add">${inSrs ? "В колоде" : "➕ В колоду"}</button>
+        <button class="wa" data-a="add">${inSrs ? "В колоде" : `<svg class="ic ic-sm"><use href="#i-plus"/></svg> В колоду`}</button>
       </div>
     </div>`;
-  }).join("") || `<div class="muted">Ничего не найдено</div>`;
+  }).join("") +
+    (filtered.length > page.length
+      ? `<button class="btn words-more" id="wordsMore">Показать ещё ${Math.min(W_PAGE, filtered.length - page.length)} (всего ${filtered.length})</button>`
+      : "") ||
+    `<div class="muted">Ничего не найдено</div>`;
+  const more = $("#wordsMore");
+  if(more) more.onclick = () => { wLimit += W_PAGE; renderWords(); };
 
   $$("#wordsGrid .word").forEach(el => el.onclick = e => {
     const w = el.dataset.w;
@@ -1513,7 +1528,7 @@ function renderWords(){
       }else{
         if(!srsGet(wLang, w)){
           srsPut(wLang, w, {s:0, e:2.5, due:Date.now()});
-          toast("➕ Добавлено в колоду SRS");
+          toast("Добавлено в колоду SRS");
           addXp(2);
         }else toast("Уже в колоде");
       }
@@ -1529,14 +1544,14 @@ function renderWords(){
 
 $$("#wordLangSeg .seg-btn").forEach(b => b.onclick = () => {
   $$("#wordLangSeg .seg-btn").forEach(x => x.classList.remove("active"));
-  b.classList.add("active"); wLang = b.dataset.lang;
+  b.classList.add("active"); wLang = b.dataset.lang; wLimit = W_PAGE;
   $("#wordTheme").innerHTML = `<option value="">Все темы</option>` +
     wThemes.map(t => `<option value="${t}">${wThemeName[wLang][t]}</option>`).join("");
   renderWords();
 });
-$("#wordSearch").oninput = renderWords;
-$("#wordTheme").onchange = renderWords;
-$("#onlyNew").onchange = renderWords;
+$("#wordSearch").oninput = () => { wLimit = W_PAGE; renderWords(); };
+$("#wordTheme").onchange = () => { wLimit = W_PAGE; renderWords(); };
+$("#onlyNew").onchange = () => { wLimit = W_PAGE; renderWords(); };
 
 /* ============================================================
    ГЛАВНАЯ
@@ -1564,16 +1579,15 @@ function renderHome(){
   if(ref){
     const u = findUnit(ref.lang, ref.uid);
     const st = STAGES[ref.stage];
-    const flag = ref.lang === "zh" ? "🇨🇳" : "🇸🇦";
-    $("#hNext").textContent = `${flag} Юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/5: ${st.name}`;
+    $("#hNext").textContent = `${ref.lang === "zh" ? "Китайский" : "Арабский"}: юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/5: ${st.name}`;
     $("#continueInfo").innerHTML = `
-      <div class="cont-line">${flag} <b>${u.title}</b> — ${u.goal}</div>
-      <div class="cont-stage">${st.icon} Этап ${ref.stage+1} из 5: ${st.name}</div>`;
+      <div class="cont-line"><span class="lang-dot ${ref.lang}"></span> <b>${u.title}</b> — ${u.goal}</div>
+      <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из 5: ${st.name}</div>`;
     $("#continueCard").hidden = false;
     $("#continueBtn").onclick = () => { goTab("course"); openLesson(ref.lang, ref.uid, ref.stage); };
   }else{
-    $("#hNext").textContent = "🎉 Все юниты пройдены! Повторяйте аудио и карточки.";
-    $("#continueInfo").innerHTML = `<div class="cont-line">🎉 Курс завершён — закрепляйте речь в аудио и говорении.</div>`;
+    $("#hNext").textContent = "Все юниты пройдены! Повторяйте аудио и карточки.";
+    $("#continueInfo").innerHTML = `<div class="cont-line"><svg class="ic"><use href="#i-check-circle"/></svg> Курс завершён — закрепляйте речь в аудио и говорении.</div>`;
     $("#continueBtn").onclick = () => goTab("audio");
   }
   renderTop();
@@ -1667,7 +1681,7 @@ async function renderRecs(){
     const d = new Date(r.ts);
     return `<div class="rec-item" data-id="${r.id}">
       <div class="note-date">
-        <span>🎙 ${d.toLocaleDateString("ru-RU")} ${d.toLocaleTimeString("ru-RU")} · ${esc(r.label || "запись")}${r.dur ? " · " + fmt(r.dur) : ""}</span>
+        <span><svg class="ic ic-sm"><use href="#i-record"/></svg> ${d.toLocaleDateString("ru-RU")} ${d.toLocaleTimeString("ru-RU")} · ${esc(r.label || "запись")}${r.dur ? " · " + fmt(r.dur) : ""}</span>
         <button class="rec-del" title="Удалить запись">✕</button>
       </div>
       <audio class="rec-audio" controls src="${url}"></audio>
@@ -1676,7 +1690,7 @@ async function renderRecs(){
   box.querySelectorAll(".rec-del").forEach(b => b.onclick = async () => {
     const id = +b.closest(".rec-item").dataset.id;
     await recRemove(id);
-    toast("🗑 Запись удалена");
+    toast("Запись удалена");
     renderRecs();
   });
   const lastId = list[0].id;
@@ -1687,7 +1701,7 @@ function loadRecordings(){ renderRecs(); }
 $("#recBtn").onclick = async () => {
   if(mediaRec && mediaRec.state === "recording"){ stopRec(); return; }
   if(!recSupported()){
-    $("#recHint").textContent = "⚠️ Диктофон недоступен в этом браузере. Используйте голосовые заметки телефона.";
+    $("#recHint").textContent = "Диктофон недоступен в этом браузере. Используйте голосовые заметки телефона.";
     return;
   }
   try{
@@ -1702,17 +1716,17 @@ $("#recBtn").onclick = async () => {
       recURL = URL.createObjectURL(blob);
       $("#recPlay").disabled = false;
       $("#recClear").disabled = false;
-      $("#recHint").textContent = `✅ Запись ${fmt(recSec)} сохранена на устройстве — послушайте и сравните с эталоном 🔊`;
+      $("#recHint").textContent = `Запись ${fmt(recSec)} сохранена на устройстве — послушайте и сравните с эталоном`;
       await recPut({
         id: Date.now(), ts: Date.now(), dur: recSec, blob,
-        label: `🎙 Диктофон · ${recLang === "zh" ? "китайский" : "арабский"}`,
+        label: `Диктофон · ${recLang === "zh" ? "китайский" : "арабский"}`,
       });
       addXp(5);
       renderRecs();
     };
     mediaRec.start();
     recSec = 0;
-    $("#recBtn").textContent = "■ Стоп";
+    $("#recBtn").innerHTML = `<svg class="ic"><use href="#i-stop"/></svg>Стоп`;
     $("#recBtn").classList.add("recording");
     $("#recHint").textContent = "Запись… говорите вслух (макс. 3 мин)";
     recTimer = setInterval(() => {
@@ -1721,13 +1735,13 @@ $("#recBtn").onclick = async () => {
       if(recSec >= 180) stopRec();
     }, 1000);
   }catch(err){
-    $("#recHint").textContent = "⚠️ Нет доступа к микрофону. Разрешите доступ в настройках браузера.";
+    $("#recHint").textContent = "Нет доступа к микрофону. Разрешите доступ в настройках браузера.";
   }
 };
 function stopRec(){
   if(mediaRec && mediaRec.state === "recording") mediaRec.stop();
   clearInterval(recTimer);
-  $("#recBtn").textContent = "● Записать";
+  $("#recBtn").innerHTML = `<svg class="ic"><use href="#i-record"/></svg>Записать`;
   $("#recBtn").classList.remove("recording");
 }
 function fmt(s){ return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); }
@@ -1738,7 +1752,7 @@ $("#recClear").onclick = async () => {
   $("#recTimer").textContent = "00:00";
   $("#recPlay").disabled = true; $("#recClear").disabled = true;
   $("#recHint").textContent = "";
-  toast("🗑 Все записи удалены");
+  toast("Все записи удалены");
   renderRecs();
 };
 function renderNotes(){
@@ -1768,7 +1782,7 @@ function exportProgress(){
   a.href = url; a.download = `speak90-${todayKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast("✅ Копия прогресса сохранена");
+  toast("Копия прогресса сохранена");
 }
 function importProgress(file){
   const rd = new FileReader();
@@ -1782,11 +1796,11 @@ function importProgress(file){
       if(!n) throw new Error("no keys");
       save();
       $("#importMsg").textContent = `✓ Импортировано полей: ${n}`;
-      toast("✅ Копия загружена — обновляем…");
+      toast("Копия загружена — обновляем…");
       setTimeout(() => location.reload(), 900);
     }catch(e){
       $("#importMsg").textContent = "✗ Файл не похож на копию speak90";
-      toast("⚠️ Не удалось прочитать копию");
+      toast("Не удалось прочитать копию");
     }
   };
   rd.readAsText(file);

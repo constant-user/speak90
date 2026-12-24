@@ -15,6 +15,44 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<!-- ============ SVG-СПРАЙТ ИКОНОК (единый набор, Lucide-стиль) ============ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9.8 12 2.5l9 7.3V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9.5 22v-6.5h5V22"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7.2C10.6 6 8.7 5.4 5 5.4V18c3.7 0 5.6.6 7 1.8 1.4-1.2 3.3-1.8 7-1.8V5.4c-3.7 0-5.6.6-7 1.8Z"/><path d="M12 7.2V19.8"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 14.5v-2.7a8 8 0 0 1 16 0v2.7"/><path d="M4 14.5h2.2a1.3 1.3 0 0 1 1.3 1.3v3.4a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 19.2Z"/><path d="M20 14.5h-2.2a1.3 1.3 0 0 0-1.3 1.3v3.4a1.3 1.3 0 0 0 1.3 1.3h.9a1.3 1.3 0 0 0 1.3-1.3Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M19 11.5a7 7 0 0 1-14 0"/><path d="M12 18.5V22"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5Z"/><path d="M9 3v8l2.5-1.8L14 11V3"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19.5 12Z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.5 6.5 8.5H3v7h3.5L11 19.5Z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.4a8 8 0 0 1 0 11.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.5 12h-15"/><path d="m10.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12Z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 20.5h15"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 14.5v-11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4.5 20.5h15"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3.5 4.5v5h5"/><path d="M4.2 13.2a8.3 8.3 0 1 0 1.9-6.4L3.5 9.5"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.83 2.83 0 0 0-4-4L4 16Z"/><path d="m14.5 6 4 4"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M20.5 11.5a7.5 7.5 0 0 1-10.9 6.7L4.5 19.5l1.4-4.6A7.5 7.5 0 1 1 20.5 11.5Z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="4" rx="1"/><path d="m9.5 13.5 2 2 3.5-4"/></symbol>
+  <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17"/><path d="M12 8.5h4"/><path d="M12 12.5h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.8 13.2a8.3 8.3 0 1 1-1.9-6.4l2.6 2.7"/></symbol>
+</svg>
+
 <header class="topbar">
   <div class="brand">
     <span class="brand-logo">語ع</span>
@@ -24,20 +62,20 @@
     </div>
   </div>
   <div class="topbar-right">
-    <div class="streak" id="streakBadge">🔥 0</div>
-    <div class="xp-chip" id="xpChip">⭐ 0 XP</div>
+    <div class="chip streak" id="streakBadge"><svg class="ic"><use href="#i-flame"/></svg><span>0</span></div>
+    <div class="chip xp" id="xpChip"><svg class="ic"><use href="#i-star"/></svg><span>0 XP</span></div>
     <div class="progress-mini"><div class="progress-mini-fill" id="miniFill"></div></div>
-    <button class="install-btn" id="installBtn" hidden>📲 Установить</button>
+    <button class="install-btn" id="installBtn" hidden><svg class="ic"><use href="#i-download"/></svg>Установить</button>
   </div>
 </header>
 
 <nav class="tabs" id="tabs">
-  <button class="tab active" data-tab="home">Главная</button>
-  <button class="tab" data-tab="course">Курс</button>
-  <button class="tab" data-tab="audio">Аудио</button>
-  <button class="tab" data-tab="cards">Карточки</button>
-  <button class="tab" data-tab="speak">Речь</button>
-  <button class="tab" data-tab="dict">Словарь</button>
+  <button class="tab active" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Главная</button>
+  <button class="tab" data-tab="course"><svg class="ic"><use href="#i-book"/></svg>Курс</button>
+  <button class="tab" data-tab="audio"><svg class="ic"><use href="#i-headphones"/></svg>Аудио</button>
+  <button class="tab" data-tab="cards"><svg class="ic"><use href="#i-layers"/></svg>Карточки</button>
+  <button class="tab" data-tab="speak"><svg class="ic"><use href="#i-mic"/></svg>Речь</button>
+  <button class="tab" data-tab="dict"><svg class="ic"><use href="#i-library"/></svg>Словарь</button>
 </nav>
 
 <main>
@@ -45,11 +83,12 @@
 <section class="panel active" id="panel-home">
   <div class="today-hero card">
     <div class="th-left">
+      <div class="eyebrow">Сегодня</div>
       <div class="th-day" id="hGreet">Привет!</div>
       <div class="th-theme" id="hNext">Продолжайте курс — и здесь появится следующий шаг</div>
     </div>
     <div class="th-right">
-      <div class="th-streak" id="hStreak">🔥 0</div>
+      <div class="th-streak" id="hStreak"><svg class="ic"><use href="#i-flame"/></svg> 0</div>
       <div class="th-sub">дней подряд</div>
     </div>
   </div>
@@ -62,25 +101,25 @@
   </div>
 
   <div class="card continue-card" id="continueCard">
-    <h3>▶ Продолжить</h3>
+    <h3><svg class="ic"><use href="#i-play"/></svg>Продолжить</h3>
     <div class="continue-info" id="continueInfo">Загрузка…</div>
     <button class="btn primary" id="continueBtn">Открыть урок</button>
   </div>
 
   <div class="card">
-    <h3>⚡ Быстрый старт</h3>
+    <h3><svg class="ic"><use href="#i-zap"/></svg>Быстрый старт</h3>
     <div class="quick-grid">
-      <button class="quick" data-goto="course"><span>📖</span>Юниты курса</button>
-      <button class="quick" data-goto="audio"><span>🎧</span>Аудио-прогноз</button>
-      <button class="quick" data-goto="cards"><span>🃏</span>Карточки SRS</button>
-      <button class="quick" data-goto="speak"><span>🗣</span>Говорить вслух</button>
-      <button class="quick" data-goto="dict"><span>📚</span>Словарь</button>
-      <button class="quick" id="qSpeak"><span>🔊</span>Приветствие дня</button>
+      <button class="quick" data-goto="course"><svg class="ic"><use href="#i-book"/></svg>Юниты курса</button>
+      <button class="quick" data-goto="audio"><svg class="ic"><use href="#i-headphones"/></svg>Аудио-прогноз</button>
+      <button class="quick" data-goto="cards"><svg class="ic"><use href="#i-layers"/></svg>Карточки SRS</button>
+      <button class="quick" data-goto="speak"><svg class="ic"><use href="#i-mic"/></svg>Говорить вслух</button>
+      <button class="quick" data-goto="dict"><svg class="ic"><use href="#i-library"/></svg>Словарь</button>
+      <button class="quick" id="qSpeak"><svg class="ic"><use href="#i-volume"/></svg>Приветствие дня</button>
     </div>
   </div>
 
   <div class="card">
-    <h3>🎯 Дневная цель</h3>
+    <h3><svg class="ic"><use href="#i-target"/></svg>Дневная цель</h3>
     <div class="goal-row">
       <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
       <select id="goalSel">
@@ -89,18 +128,18 @@
         <option value="200">200 XP — интенсив</option>
         <option value="300">300 XP — марафон</option>
       </select>
-      <button class="btn ghost" id="resetProgress">Сброс</button>
+      <button class="btn ghost" id="resetProgress"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Сброс</button>
     </div>
-    <p class="muted">XP начисляется за тесты, аудио-фразы, карточки и речь. Серия (🔥) сохраняется, пока в день есть XP.</p>
+    <p class="muted">XP начисляется за тесты, аудио-фразы, карточки и речь. Серия дней сохраняется, пока в день есть XP.</p>
   </div>
 
   <div class="card">
-    <h3>💾 Данные на устройстве</h3>
+    <h3><svg class="ic"><use href="#i-database"/></svg>Данные на устройстве</h3>
     <p class="muted">Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage),
       записи голоса — в IndexedDB телефона/компьютера. Скачайте копию — и перенесите курс на другое устройство.</p>
     <div class="today-actions">
-      <button class="btn primary" id="exportBtn">⬇ Скачать копию прогресса</button>
-      <button class="btn" id="importBtn">⬆ Загрузить копию</button>
+      <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg>Скачать копию прогресса</button>
+      <button class="btn" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>Загрузить копию</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <span class="muted" id="importMsg"></span>
     </div>
@@ -111,8 +150,8 @@
 <section class="panel" id="panel-course">
   <div class="card course-bar">
     <div class="seg" id="courseLangSeg">
-      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский 简体</button>
-      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский فصحى</button>
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский 简体</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский فصحى</button>
     </div>
     <div class="course-progress">
       <div class="progress-bar"><div class="progress-fill" id="courseFill"></div></div>
@@ -125,14 +164,14 @@
   <!-- Урок (открывается поверх списка) -->
   <div class="lesson" id="lessonView" hidden>
     <div class="lesson-head">
-      <button class="btn ghost" id="lessonBack">← Все юниты</button>
+      <button class="btn ghost" id="lessonBack"><svg class="ic ic-sm"><use href="#i-chevron-left"/></svg>Все юниты</button>
       <div class="lesson-title" id="lessonTitle"></div>
     </div>
     <div class="stepper" id="lessonStepper"></div>
     <div class="lesson-body" id="lessonBody"></div>
     <div class="lesson-nav">
-      <button class="btn" id="stagePrev">← Назад</button>
-      <button class="btn primary" id="stageNext">Далее →</button>
+      <button class="btn" id="stagePrev"><svg class="ic ic-sm"><use href="#i-arrow-left"/></svg>Назад</button>
+      <button class="btn primary" id="stageNext">Далее<svg class="ic ic-sm"><use href="#i-arrow-right"/></svg></button>
     </div>
   </div>
 </section>
@@ -141,13 +180,13 @@
 <section class="panel" id="panel-audio">
   <div class="card audio-setup">
     <div class="seg" id="audioLangSeg">
-      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
-      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский</button>
     </div>
     <div class="seg wide" id="audioModeSeg">
-      <button class="seg-btn active" data-mode="pimsleur">🎧 Прогноз</button>
-      <button class="seg-btn" data-mode="explore">👁 Пары</button>
-      <button class="seg-btn" data-mode="train">🔁 Тренировка</button>
+      <button class="seg-btn active" data-mode="pimsleur"><svg class="ic ic-sm"><use href="#i-headphones"/></svg> Прогноз</button>
+      <button class="seg-btn" data-mode="explore"><svg class="ic ic-sm"><use href="#i-layers"/></svg> Пары</button>
+      <button class="seg-btn" data-mode="train"><svg class="ic ic-sm"><use href="#i-rotate"/></svg> Тренировка</button>
     </div>
     <select id="audioUnit"></select>
     <label class="chk"><input type="checkbox" id="autoSpeakA" checked> авто-озвучка</label>
@@ -160,8 +199,8 @@
 <section class="panel" id="panel-cards">
   <div class="card cards-setup">
     <div class="seg" id="cardLangSeg">
-      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
-      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский</button>
     </div>
     <div class="seg" id="cardShowSeg" title="Что показывать спереди (как в Pleco)">
       <button class="seg-btn active" data-show="w">Слово</button>
@@ -190,7 +229,7 @@
         <div class="flash-face flash-back" id="flashBack"></div>
       </div>
     </div>
-    <div class="flash-hint" id="flashHint">Тап — перевернуть · свайп ←/→ — оценка · 🔊 повторить</div>
+    <div class="flash-hint" id="flashHint">Тап — перевернуть · свайп ←/→ — оценка</div>
     <div class="flash-btns" id="flashBtns" hidden>
       <button class="btn grade again" data-g="0">Не знал</button>
       <button class="btn grade hard" data-g="1">Почти</button>
@@ -208,35 +247,35 @@
 <!-- ============ РЕЧЬ ============ -->
 <section class="panel" id="panel-speak">
   <div class="card">
-    <h3>🗣 Тренажёр речи</h3>
+    <h3><svg class="ic"><use href="#i-mic"/></svg>Тренажёр речи</h3>
     <div class="seg" id="speakLangSeg">
-      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
-      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский</button>
     </div>
     <div class="seg wide" id="speakModeSeg">
-      <button class="seg-btn active" data-mode="hear">👂 Hear it! Say it!</button>
-      <button class="seg-btn" data-mode="role">🎭 Роль-плей</button>
-      <button class="seg-btn" data-mode="mono">🗣 Монологи</button>
+      <button class="seg-btn active" data-mode="hear"><svg class="ic ic-sm"><use href="#i-volume"/></svg> Hear it! Say it!</button>
+      <button class="seg-btn" data-mode="role"><svg class="ic ic-sm"><use href="#i-message"/></svg> Роль-плей</button>
+      <button class="seg-btn" data-mode="mono"><svg class="ic ic-sm"><use href="#i-mic"/></svg> Монологи</button>
     </div>
     <div class="muted" id="speakHint"></div>
     <div id="speakArea"></div>
   </div>
 
   <div class="card">
-    <h3>🎙 Диктофон</h3>
-    <p class="muted">Запишите речь, прослушайте и сравните с 🔊 эталоном. Записи хранятся в браузере.</p>
+    <h3><svg class="ic"><use href="#i-record"/></svg>Диктофон</h3>
+    <p class="muted">Запишите речь, прослушайте и сравните с эталонной озвучкой. Записи хранятся в браузере.</p>
     <div class="rec-row">
-      <button class="btn rec-btn" id="recBtn">● Записать</button>
+      <button class="btn rec-btn" id="recBtn"><svg class="ic"><use href="#i-record"/></svg>Записать</button>
       <span class="rec-timer" id="recTimer">00:00</span>
-      <button class="btn" id="recPlay" disabled>▶ Слушать</button>
-      <button class="btn ghost" id="recClear" disabled>✕ Удалить</button>
+      <button class="btn" id="recPlay" disabled><svg class="ic"><use href="#i-play"/></svg>Слушать</button>
+      <button class="btn ghost" id="recClear" disabled><svg class="ic"><use href="#i-x"/></svg>Удалить</button>
     </div>
     <div class="rec-hint" id="recHint"></div>
     <div class="notes-list" id="recList"></div>
   </div>
 
   <div class="card">
-    <h3>📝 Дневник речи</h3>
+    <h3><svg class="ic"><use href="#i-notebook"/></svg>Дневник речи</h3>
     <textarea id="voiceNote" rows="3" placeholder="Что сказал(а) сегодня вслух? Сколько минут? Что не получилось?"></textarea>
     <div class="note-actions">
       <button class="btn primary" id="saveNote">Сохранить</button>
@@ -250,10 +289,11 @@
 <section class="panel" id="panel-dict">
   <div class="card words-toolbar">
     <div class="seg" id="wordLangSeg">
-      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
-      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский</button>
     </div>
-    <input type="search" id="wordSearch" placeholder="Поиск: слово, пиньинь, перевод…">
+    <div class="search-wrap"><svg class="ic search-ic"><use href="#i-search"/></svg>
+      <input type="search" id="wordSearch" placeholder="Поиск: слово, пиньинь, перевод…"></div>
     <select id="wordTheme">
       <option value="">Все темы</option>
     </select>
@@ -261,8 +301,8 @@
     <span class="word-count" id="wordCount"></span>
   </div>
   <div class="cards-note">
-    Тап по слову — карточка с действиями: 🔊 озвучка · ✓ выучено · ➕ в колоду SRS (как в Pleco: один тап из словаря — и слово в повторении).
-    Ядро: <b>HSK 1–3</b> для китайского, <b>1000 частотных слов MSA</b> для арабского.
+    Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» (как в Pleco: один тап из словаря — и слово в повторении).
+    Ядро: <b>HSK 1–3</b> для китайского (2652 слова), <b>1728 частотных слов MSA</b> для арабского.
   </div>
   <div class="words-grid" id="wordsGrid"></div>
 </section>
@@ -273,6 +313,7 @@
 </footer>
 
 <script src="data.js"></script>
+<script src="vocab.js"></script>
 <script src="units.js"></script>
 <script src="app.js"></script>
 </body>

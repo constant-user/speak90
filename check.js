@@ -7,7 +7,8 @@ const fs = require('fs');
 const g = {};
 new Function('g', fs.readFileSync('units.js','utf8') + ';g.UNITS=UNITS;')(g);
 const d = {};
-new Function('d', fs.readFileSync('data.js','utf8') +
+new Function('d', fs.readFileSync('data.js','utf8') + '\n' +
+  (fs.existsSync('vocab.js') ? fs.readFileSync('vocab.js','utf8') : '') +
   ';d.ZH=ZH_WORDS;d.AR=AR_WORDS;d.PRACTICE=PRACTICE;d.RESOURCES=RESOURCES;d.WL=WORDLISTS;')(d);
 let errs = 0;
 const fail = (...a) => { console.log('FAIL', ...a); errs++; };
@@ -15,7 +16,7 @@ const fail = (...a) => { console.log('FAIL', ...a); errs++; };
 const CYR = /[\u0410-\u044F\u0451]/;          // кириллица
 const CJK = /[\u4E00-\u9FFF]/;                // китайские иероглифы
 const ARB = /[\u0600-\u06FF]/;                // арабский
-const THEMES = new Set(['мест','вопр','глаг','прил','сущ','врем','чис','фраз','частиц']);
+const THEMES = new Set(['мест','вопр','глаг','прил','сущ','врем','чис','фраз','частиц','част']);
 
 for(const lang of ['zh','ar']){
   const TARGET = lang === 'zh' ? CJK : ARB;
@@ -67,7 +68,7 @@ for(const lang of ['zh','ar']){
     if(!w.t || !THEMES.has(w.t)) fail('bad theme', lang, w.w, w.t);
     if(lang === 'zh'){
       if(!w.p) fail('no pinyin', w.w);
-      else if(!/^[A-Za-z\u00C0-\u1EFF\u2026: ]+$/.test(w.p)) fail('bad pinyin', w.w, w.p);
+      else if(!/^[A-Za-z\u00C0-\u1EFF\u2026' : ]+$/.test(w.p)) fail('bad pinyin', w.w, w.p);
     }else{
       if(!w.tr) fail('no translit', w.w);
       else if(!/^[A-Za-z\u00C0-\u1EFF\u02B0-\u02FF\u2026\/' -]+$/.test(w.tr)) fail('bad translit', w.w, w.tr);
@@ -95,10 +96,21 @@ const app = fs.readFileSync('app.js', 'utf8');
 const dyn = new Set(['toast','playAll','quizPlay','quizFb','quizInput','quizCheck','quizRes','quizNext','quizRetry',
  'pimsCard','pimsAgain','pimsTimer','pimsReveal','pimsAnswer','pimsSay','expCount','expDone','trainCard','trainAgain',
  'trOpts','trPlay','trReveal','trAnswer','trSay','trNext','hearAgain','hearPlay','hearReveal','hearRev','hearSay2',
- 'hearNext','hearCheck','hearRes','roleUnit','rolePlayAll']);
+ 'hearNext','hearCheck','hearRes','roleUnit','rolePlayAll','wordsMore']);
 const ids = [...new Set([...app.matchAll(/\$\("#([\w-]+)"\)/g)].map(m => m[1]))].filter(i => !dyn.has(i));
 const missing = ids.filter(id => !html.includes(`id="${id}"`));
 if(missing.length) fail('missing static ids:', missing);
+// иконки: каждый #i-* из app.js должен быть объявлен в SVG-спрайте index.html
+const symbols = new Set([...html.matchAll(/<symbol id="([^"]+)"/g)].map(m => m[1]));
+const usedIcons = new Set([
+  ...[...app.matchAll(/href="#(i-[\w-]+)"/g)].map(m => m[1]),
+  ...[...app.matchAll(/\bico\("([\w-]+)"/g)].map(m => 'i-' + m[1]),
+  ...[...app.matchAll(/icon:"([\w-]+)"/g)].map(m => 'i-' + m[1]),   // STAGES[].icon → ico(s.icon)
+]);
+const badIcons = [...usedIcons].filter(i => !symbols.has(i));
+if(badIcons.length) fail('missing svg symbols:', badIcons);
+const unusedIcons = [...symbols].filter(s => !usedIcons.has(s) && !html.includes(`href="#${s}"`));
+if(unusedIcons.length) console.log('note: unused svg symbols:', unusedIcons.join(', '));
 // дубликаты id в разметке (ломают querySelector — вернёт первый элемент)
 const idList = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 const dupIds = [...new Set(idList.filter((v, i) => idList.indexOf(v) !== i))];
