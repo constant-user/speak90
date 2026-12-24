@@ -67,23 +67,93 @@ function addXp(n){
   save(); renderTop();
 }
 
-/* ---------- TTS ---------- */
-function speak(text, lang){
-  if(!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  if(lang === "ru"){ u.lang = "ru-RU"; u.rate = 1; }
-  else{
-    u.lang = lang === "zh" ? "zh-CN" : "ar-SA";
-    u.rate = lang === "zh" ? 0.85 : 0.9;
-  }
-  const voices = speechSynthesis.getVoices();
-  const v = voices.find(v => v.lang.startsWith(u.lang)) ||
-            voices.find(v => v.lang.startsWith(lang === "zh" ? "zh" : lang === "ru" ? "ru" : "ar"));
-  if(v) u.voice = v;
-  speechSynthesis.speak(u);
+/* ---------- TTS ----------
+   Мобильные браузеры (iOS Safari / Android Chrome) «глотают» речь, если:
+   1) голоса ещё не загружены (getVoices() пуст при первом вызове),
+   2) страница не получила ни одного пользовательского жеста с речью,
+   3) первый вызов speak() после cancel() не доходит до движка.
+   Поэтому: фоновая подгрузка голосов, разблокировка аудио на первом жесте,
+   отложенный вызов при пустом списке голосов и один автоматический повтор. */
+const TTS = {
+  supported: typeof window !== "undefined" && "speechSynthesis" in window,
+  voices: [],
+  unlocked: false,
+  load(){
+    if(!this.supported) return;
+    try{
+      const v = speechSynthesis.getVoices();
+      if(v && v.length) this.voices = v;
+    }catch(e){}
+  },
+};
+function ttsPickVoice(lang){
+  if(!TTS.voices.length) TTS.load();
+  const prefix = lang === "zh" ? "zh" : lang === "ar" ? "ar" : lang === "en" ? "en" : "ru";
+  const exact  = lang === "zh" ? "zh-CN" : lang === "ar" ? "ar-SA" : lang === "en" ? "en-US" : "ru-RU";
+  const normL = v => String(v.lang || "").replace("_", "-");
+  return TTS.voices.find(v => normL(v) === exact) ||
+         TTS.voices.find(v => normL(v).startsWith(prefix)) || null;
 }
-if("speechSynthesis" in window) speechSynthesis.getVoices();
+function ttsLangOf(lang){
+  return lang === "zh" ? "zh-CN" : lang === "ar" ? "ar-SA" : lang === "en" ? "en-US" : "ru-RU";
+}
+if(TTS.supported){
+  TTS.load();
+  try{
+    if(typeof speechSynthesis.addEventListener === "function")
+      speechSynthesis.addEventListener("voiceschanged", () => TTS.load());
+  }catch(e){}
+  let tries = 0;                       // iOS отдаёт голоса с задержкой — опрашиваем
+  const iv = setInterval(() => {
+    TTS.load();
+    if(TTS.voices.length || ++tries >= 40) clearInterval(iv);
+  }, 250);
+  /* разблокировка: первая «речевая» операция должна случиться по жесту пользователя */
+  const unlock = () => {
+    if(TTS.unlocked) return;
+    TTS.unlocked = true;
+    try{
+      const u = new SpeechSynthesisUtterance(" ");
+      u.lang = "ru-RU"; u.volume = 0;
+      speechSynthesis.speak(u);
+    }catch(e){}
+    ["pointerdown","touchend","keydown"].forEach(ev =>
+      window.removeEventListener(ev, unlock));
+  };
+  ["pointerdown","touchend","keydown"].forEach(ev =>
+    window.addEventListener(ev, unlock, {passive:true}));
+}
+let speakSeq = 0;                      // токен: отложенная отрисовка устаревших фраз
+function speak(text, lang){
+  if(!TTS.supported || !text) return;
+  TTS.load();
+  const seq = ++speakSeq;
+  const body = String(text);
+  const L = ttsLangOf(lang);
+  const rate = lang === "zh" ? 0.85 : lang === "ru" ? 1 : 0.9;
+  const voice = ttsPickVoice(lang);
+  const make = () => {
+    const u = new SpeechSynthesisUtterance(body);
+    u.lang = L; u.rate = rate;
+    if(voice) u.voice = voice;
+    return u;
+  };
+  const fire = () => {
+    if(seq !== speakSeq) return;       // уже вызвана более новая фраза
+    const u = make();
+    let started = false;
+    try{ u.addEventListener("start", () => { started = true; }); }catch(e){}
+    try{ speechSynthesis.speak(u); }catch(e){ return; }
+    /* страховка: если на телефоне первый вызов не дошёл — повторяем один раз */
+    setTimeout(() => {
+      if(seq !== speakSeq || started || speechSynthesis.speaking || speechSynthesis.pending) return;
+      try{ speechSynthesis.speak(make()); }catch(e){}
+    }, 450);
+  };
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(TTS.voices.length) fire();
+  else setTimeout(fire, 150);          // голоса ещё грузятся — даём время getVoices()
+}
 
 /* Отложенные воспроизведения: чтобы речь не «заигрывала» после перехода на другой экран */
 let speakTimers = [];
@@ -96,6 +166,7 @@ function sched(fn, ms){
 function stopAllSpeech(){
   speakTimers.forEach(id => clearTimeout(id));
   speakTimers = [];
+  speakSeq++;                          // отменяем и «отложенные» фразы speak()
   if("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
@@ -108,7 +179,7 @@ function recognize(lang){
     const finish = v => { if(!done){ done = true; resolve(v); } };
     try{
       const r = new SRClass();
-      r.lang = lang === "zh" ? "zh-CN" : "ar-SA";
+      r.lang = ttsLangOf(lang);
       r.interimResults = false;
       r.maxAlternatives = 1;
       r.onresult = e => finish(e.results[0][0].transcript || "");
@@ -140,7 +211,14 @@ function similarity(a,b){
 
 /* ---------- Утилиты ---------- */
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-function wordOf(lang, w){ const list = lang==="zh" ? ZH_WORDS : AR_WORDS; return list.find(x => x.w === w); }
+/* словарь по языку курса */
+function wordsOf(lang){ return lang === "ar" ? AR_WORDS : lang === "en" ? EN_WORDS : ZH_WORDS; }
+/* названия языков для интерфейса */
+const LANG_NAME = { zh:"Китайский", ar:"Арабский", en:"Английский" };
+const LANG_NAME_LOWER = { zh:"китайский", ar:"арабский", en:"английский" };
+function langName(lang){ return LANG_NAME[lang] || LANG_NAME.zh; }
+function langNameLower(lang){ return LANG_NAME_LOWER[lang] || LANG_NAME_LOWER.zh; }
+function wordOf(lang, w){ return wordsOf(lang).find(x => x.w === w); }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 /* SVG-иконка из спрайта (index.html) */
 function ico(n, cls){ return `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${n}"/></svg>`; }
@@ -196,7 +274,7 @@ function setStage(lang, uid, i, v = true){
   u.stages[i] = v; save();
 }
 function nextLessonRef(){
-  for(const lang of ["zh","ar"]){
+  for(const lang of ["zh","ar","en"]){
     for(const u of UNITS[lang]){
       const st = uStages(lang, u.id);
       const i = st.findIndex(x => !x);
@@ -398,7 +476,7 @@ function runExam(box, cfg){
       }else ok++;
       fb.innerHTML = good
         ? `<span class="ok">✓ Верно</span>`
-        : `<span class="bad">✗ Правильно: <b>${q.ans}</b></span>`;
+        : `<span class="bad">✗ Правильно: <b data-raw>${q.ans}</b></span>`;
       setTimeout(() => { i++; if(i >= qs.length) finish(); else draw(); }, 1200);
     });
   };
@@ -420,7 +498,7 @@ function uniq(a){ return [...new Set(a)]; }
 
 /* ---- вопросы: слова юнита ---- */
 function buildVocabQs(words, lang){
-  const pool = lang === "zh" ? ZH_WORDS : AR_WORDS;
+  const pool = wordsOf(lang);
   const distr = (right, key) => uniq(
     shuffle(pool.filter(x => x[key] && norm(x[key]) !== norm(right[key]))).map(x => x[key])
   ).slice(0, 3);
@@ -498,7 +576,7 @@ function renderLessonSummary(body, lang, u){
 
 /* ---- Этап 1: Слова — изучение + проверка ≥80% ---- */
 function renderVocabStage(body, lang, u, done){
-  const list = lang === "zh" ? ZH_WORDS : AR_WORDS;
+  const list = wordsOf(lang);
   const words = u.vocab.map(w => list.find(x => x.w === w)).filter(Boolean);
   const head = stageHead("Слова юнита",
     "Прослушайте и повторите каждое слово вслух. Дальше — проверка: вспомнили ≥80% слов, этап закрыт.", "book");
@@ -601,7 +679,7 @@ function renderDialogueStage(body, lang, u, done){
 /* ---- Этап 4: Тест (правило 80%, как в Pimsleur/Busuu) ---- */
 let quiz = null;
 function buildQuiz(lang, u){
-  const list = lang === "zh" ? ZH_WORDS : AR_WORDS;
+  const list = wordsOf(lang);
   const words = u.vocab.map(w => list.find(x => x.w === w)).filter(Boolean);
   if(words.length < 4) return [];
   const pool = list;
@@ -634,7 +712,7 @@ function buildQuiz(lang, u){
   {
     const w = words.find(x => (lang==="zh" ? x.p : x.tr)) || words[0];
     const key = lang === "zh" ? "p" : "tr";
-    qs.push({type:"mc", prompt:w[key] || w.ru, sub: lang==="zh" ? "пиньинь" : "транслит", opts:pickOpts(w,"w"), ans:w.w, say:w.w});
+    qs.push({type:"mc", prompt:w[key] || w.ru, sub: lang==="zh" ? "пиньинь" : lang==="en" ? "транскрипция" : "транслит", opts:pickOpts(w,"w"), ans:w.w, say:w.w});
   }
   return shuffle(qs).slice(0,6);
 }
@@ -695,7 +773,7 @@ function drawQuestion(body, done){
       quiz.correct++;
       fb.innerHTML = `<span class="ok">✓ Верно!</span>`;
     }else{
-      fb.innerHTML = `<span class="bad">✗ Неверно. Правильно: <b>${q.ans}</b></span>`;
+      fb.innerHTML = `<span class="bad">✗ Неверно. Правильно: <b data-raw>${q.ans}</b></span>`;
     }
     if(q.say && !ok && $("#panel-course").classList.contains("active")) sched(() => speak(q.say, lang0()), 400);
     // переход дальше — обычный таймер: при уходе с вкладки квиз не должен «зависнуть»
@@ -1096,7 +1174,7 @@ function srsGet(lang, w){ return state.srs[lang]?.[cardKey(lang,w)]; }
 function srsPut(lang, w, card){ state.srs[lang] = state.srs[lang] || {}; state.srs[lang][cardKey(lang,w)] = card; }
 
 function dueCards(lang){
-  const list = lang === "zh" ? ZH_WORDS : AR_WORDS;
+  const list = wordsOf(lang);
   const now = Date.now();
   const due = [], fresh = [];
   list.forEach(w => {
@@ -1108,7 +1186,7 @@ function dueCards(lang){
 }
 function renderCardsStats(){
   const {due, fresh} = dueCards(cLangC);
-  const total = cLangC === "zh" ? ZH_WORDS.length : AR_WORDS.length;
+  const total = wordsOf(cLangC).length;
   const inSrs = Object.keys(state.srs[cLangC] || {}).length;
   $("#cardsStats").textContent =
     `В словаре: ${total} · в колоде SRS: ${inSrs} · ждут повторения: ${due.length} · новых: ${fresh.length}`;
@@ -1181,7 +1259,7 @@ function showCard(){
     $("#flashFront").innerHTML = frontHtml(w, lang, state.cardShow) +
       `<div class="flash-ru" style="font-size:15px;color:var(--muted)">выберите перевод:</div>`;
     $("#flashBack").innerHTML = backHtml(w, lang);
-    const others = shuffle((lang==="zh"?ZH_WORDS:AR_WORDS).filter(x => x.w !== w.w)).slice(0,3);
+    const others = shuffle(wordsOf(lang).filter(x => x.w !== w.w)).slice(0,3);
     quizMcOpts = shuffle([w, ...others]).map(x => x.ru);
     const ob = $("#mcOpts");
     ob.hidden = false; ob.classList.add("visible");
@@ -1410,7 +1488,9 @@ function drawMono(area){
     </div>`;
   const samples = sLang === "zh"
     ? ["你好，我叫…","我每天…","我觉得…"]
-    : ["السلام عليكم، اسمي…","أنا أدرس العربية كل يوم","أعتقد أن…"];
+    : sLang === "en"
+      ? ["Hello, my name is…","Every day I…","I think that…"]
+      : ["السلام عليكم، اسمي…","أنا أدرس العربية كل يوم","أعتقد أن…"];
   area.querySelectorAll(".prac-say").forEach((b,i) => b.onclick = () => speak(samples[i % samples.length], sLang));
   area.querySelectorAll(".rec-inline").forEach(b => b.onclick = () => inlineRec(b));
 }
@@ -1444,7 +1524,7 @@ async function inlineRec(btn){
                 : btn.closest(".say-row") ? "Речь" : "Запись";
       await recPut({
         id: Date.now(), ts: Date.now(), blob,
-        label: `${ctx} · ${sLang === "zh" ? "китайский" : "арабский"}`,
+        label: `${ctx} · ${langNameLower(sLang)}`,
       });
       renderRecs();
       addXp(5); toast("+5 XP · запись готова");
@@ -1467,13 +1547,15 @@ const wThemeName = {
   zh:{мест:"местоимения",вопр:"вопросы",глаг:"глаголы",прил:"прилагательные",
       сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы",част:"наречия"},
   ar:{мест:"местоимения",вопр:"вопросы",глаг:"глаголы",прил:"прилагательные",
-      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы/предлоги",част:"наречия"}};
+      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы/предлоги",част:"наречия"},
+  en:{мест:"местоимения",вопр:"вопросы",глаг:"глаголы",прил:"прилагательные",
+      сущ:"существительные",врем:"время",чис:"числа",фраз:"фразы",частиц:"частицы",част:"наречия"}};
 
 let wLimit = 120;               // словарь большой — рисуем порциями
 const W_PAGE = 120;
 
 function renderWords(){
-  const list = wLang === "zh" ? ZH_WORDS : AR_WORDS;
+  const list = wordsOf(wLang);
   const q = $("#wordSearch").value.trim().toLowerCase();
   const th = $("#wordTheme").value;
   const onlyNew = $("#onlyNew").checked;
@@ -1559,7 +1641,7 @@ $("#onlyNew").onchange = () => { wLimit = W_PAGE; renderWords(); };
 function dueTotal(){
   const now = Date.now();
   let n = 0;
-  for(const lang of ["zh","ar"]){
+  for(const lang of ["zh","ar","en"]){
     for(const k in (state.srs[lang] || {})) if(state.srs[lang][k].due <= now) n++;
     for(const k in (state.audioSrs[lang] || {})) if(state.audioSrs[lang][k].due <= now) n++;
   }
@@ -1571,15 +1653,17 @@ function renderHome(){
 
   const zhDone = UNITS.zh.filter(u => uStages("zh", u.id).every(Boolean)).length;
   const arDone = UNITS.ar.filter(u => uStages("ar", u.id).every(Boolean)).length;
+  const enDone = UNITS.en.filter(u => uStages("en", u.id).every(Boolean)).length;
   $("#hZhUnits").textContent = `${zhDone}/8`;
   $("#hArUnits").textContent = `${arDone}/8`;
+  $("#hEnUnits").textContent = `${enDone}/8`;
   $("#hDue").textContent = dueTotal();
 
   const ref = nextLessonRef();
   if(ref){
     const u = findUnit(ref.lang, ref.uid);
     const st = STAGES[ref.stage];
-    $("#hNext").textContent = `${ref.lang === "zh" ? "Китайский" : "Арабский"}: юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/5: ${st.name}`;
+    $("#hNext").textContent = `${langName(ref.lang)}: юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/5: ${st.name}`;
     $("#continueInfo").innerHTML = `
       <div class="cont-line"><span class="lang-dot ${ref.lang}"></span> <b>${u.title}</b> — ${u.goal}</div>
       <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из 5: ${st.name}</div>`;
@@ -1605,6 +1689,7 @@ $("#qSpeak").onclick = () => {
   else if(hour < 18) speak("你好！今天过得怎么样？", "zh");
   else speak("晚上好！今天辛苦了！", "zh");
   sched(() => speak("السلام عليكم! كيف حالك اليوم؟", "ar"), 2200);
+  sched(() => speak("Hello! How are you today?", "en"), 4400);
 };
 
 /* ============================================================
@@ -1719,7 +1804,7 @@ $("#recBtn").onclick = async () => {
       $("#recHint").textContent = `Запись ${fmt(recSec)} сохранена на устройстве — послушайте и сравните с эталоном`;
       await recPut({
         id: Date.now(), ts: Date.now(), dur: recSec, blob,
-        label: `Диктофон · ${recLang === "zh" ? "китайский" : "арабский"}`,
+        label: `Диктофон · ${langNameLower(recLang)}`,
       });
       addXp(5);
       renderRecs();
@@ -1832,6 +1917,46 @@ $("#installBtn").onclick = async () => {
 };
 
 /* ============================================================
+   ЯЗЫК ИНТЕРФЕЙСА (i18n.js: русский ↔ 中文)
+============================================================ */
+function syncUiLang(){
+  const l = (typeof getUiLang === "function") ? getUiLang() : "ru";
+  $$("#uiLangSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.ualang === l));
+  const span = $("#uiLangBtn span");
+  if(span) span.textContent = l === "zh" ? "Русский" : "中文";
+}
+$$("#uiLangSeg .seg-btn").forEach(b => b.onclick = () => {
+  if(typeof setUiLang === "function") setUiLang(b.dataset.ualang);
+});
+const uiLangBtn = $("#uiLangBtn");
+if(uiLangBtn) uiLangBtn.onclick = () => {
+  if(typeof setUiLang !== "function" || typeof getUiLang !== "function") return;
+  setUiLang(getUiLang() === "zh" ? "ru" : "zh");
+};
+document.addEventListener("uilang", syncUiLang);
+
+/* проверка звука: три короткие фразы — по одному языку на курс */
+const ttsTestBtn = $("#ttsTest");
+if(ttsTestBtn) ttsTestBtn.onclick = () => {
+  const hint = $("#ttsHint");
+  if(!TTS.supported){
+    if(hint) hint.textContent = "Голосовой синтез недоступен в этом браузере";
+    return;
+  }
+  TTS.load();
+  const missing = TTS.voices.length ? ["zh","ar","en"].filter(l => !ttsPickVoice(l)) : [];
+  if(hint) hint.textContent = !TTS.voices.length
+    ? "Голоса ещё загружаются — повторите через минуту"
+    : missing.length
+      ? "Не найдены голоса: " + missing.map(langNameLower).join(", ") +
+        " — установите их в настройках телефона"
+      : "Слушайте: китайский → арабский → английский";
+  speak("你好！", "zh");
+  sched(() => speak("مرحبا!", "ar"), 1600);
+  sched(() => speak("Hello!", "en"), 3200);
+};
+
+/* ============================================================
    ИНИЦИАЛИЗАЦИЯ
 ============================================================ */
 $("#goalSel").value = String(state.goal);
@@ -1841,6 +1966,7 @@ $("#autoSpeak").checked = state.autoSpeak;
 $("#wordTheme").innerHTML = `<option value="">Все темы</option>` +
   wThemes.map(t => `<option value="${t}">${wThemeName.zh[t]}</option>`).join("");
 fillAudioUnitSelect();
+syncUiLang();
 renderTop();
 renderHome();
 renderCourse();

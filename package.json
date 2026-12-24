@@ -1,0 +1,13 @@
+{
+  "name": "speak90",
+  "private": true,
+  "description": "语ع — курс разговорной речи (китайский + арабский фусха + английский)",
+  "scripts": {
+    "check": "node check.js",
+    "vocab": "node build-vocab.js",
+    "icons": "node gen-icon.js"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
