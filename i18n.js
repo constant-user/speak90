@@ -293,6 +293,8 @@
     "для китайского (2652 слова),": "中文（2652 词），",
     "1728 частотных слов MSA": "阿拉伯语 1728 个高频词",
     "для арабского.": "。",
+    "Для английского —": "英语则是",
+    "(776 слов).": "（776 词）。",
     "HSK 1–3": "HSK 1–3",
     "Прогресс хранится локально. Курс построен на методиках Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco."
       : "进度保存在本地。课程基于 Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco 的方法构建。",
