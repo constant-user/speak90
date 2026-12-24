@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>语ع — китайский + арабский фусха</title>
+<meta name="theme-color" content="#0f1419">
+<meta name="description" content="Курс разговорной речи: упрощённый китайский (简体) и арабская фусха (الفصحى). Юниты как в SuperChinese, аудио-прогноз как в Pimsleur, пары предложений как в Glossika, 5 тренажёров как в Rocket, словарь и SRS как в Pleco.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo">語ع</span>
+    <div>
+      <div class="brand-title">语ع · китайский + арабский</div>
+      <div class="brand-sub">简体 · فصحى — курс разговорной речи</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="streak" id="streakBadge">🔥 0</div>
+    <div class="xp-chip" id="xpChip">⭐ 0 XP</div>
+    <div class="progress-mini"><div class="progress-mini-fill" id="miniFill"></div></div>
+    <button class="install-btn" id="installBtn" hidden>📲 Установить</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="home">🏠 Главная</button>
+  <button class="tab" data-tab="course">📖 Курс</button>
+  <button class="tab" data-tab="audio">🎧 Аудио</button>
+  <button class="tab" data-tab="cards">🃏 Карточки</button>
+  <button class="tab" data-tab="speak">🗣 Речь</button>
+  <button class="tab" data-tab="dict">📚 Словарь</button>
+</nav>
+
+<main>
+<!-- ============ ГЛАВНАЯ ============ -->
+<section class="panel active" id="panel-home">
+  <div class="today-hero card">
+    <div class="th-left">
+      <div class="th-day" id="hGreet">Привет!</div>
+      <div class="th-theme" id="hNext">Продолжайте курс — и здесь появится следующий шаг</div>
+    </div>
+    <div class="th-right">
+      <div class="th-streak" id="hStreak">🔥 0</div>
+      <div class="th-sub">дней подряд</div>
+    </div>
+  </div>
+
+  <div class="today-grid">
+    <div class="mini-stat"><b id="hXp">0/100</b><span>XP сегодня</span></div>
+    <div class="mini-stat zh"><b id="hZhUnits">0/8</b><span>юнитов кит.</span></div>
+    <div class="mini-stat ar"><b id="hArUnits">0/8</b><span>юнитов араб.</span></div>
+    <div class="mini-stat"><b id="hDue">0</b><span>повторений сегодня</span></div>
+  </div>
+
+  <div class="card continue-card" id="continueCard">
+    <h3>▶ Продолжить</h3>
+    <div class="continue-info" id="continueInfo">Загрузка…</div>
+    <button class="btn primary" id="continueBtn">Открыть урок</button>
+  </div>
+
+  <div class="card">
+    <h3>⚡ Быстрый старт</h3>
+    <div class="quick-grid">
+      <button class="quick" data-goto="course"><span>📖</span>Юниты курса</button>
+      <button class="quick" data-goto="audio"><span>🎧</span>Аудио-прогноз</button>
+      <button class="quick" data-goto="cards"><span>🃏</span>Карточки SRS</button>
+      <button class="quick" data-goto="speak"><span>🗣</span>Говорить вслух</button>
+      <button class="quick" data-goto="dict"><span>📚</span>Словарь</button>
+      <button class="quick" id="qSpeak"><span>🔊</span>Приветствие дня</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Дневная цель</h3>
+    <div class="goal-row">
+      <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
+      <select id="goalSel">
+        <option value="50">50 XP — лёгкий день</option>
+        <option value="100" selected>100 XP — норма</option>
+        <option value="200">200 XP — интенсив</option>
+        <option value="300">300 XP — марафон</option>
+      </select>
+      <button class="btn ghost" id="resetProgress">Сброс</button>
+    </div>
+    <p class="muted">XP начисляется за тесты, аудио-фразы, карточки и речь. Серия (🔥) сохраняется, пока в день есть XP.</p>
+  </div>
+
+  <div class="card">
+    <h3>💾 Данные на устройстве</h3>
+    <p class="muted">Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage),
+      записи голоса — в IndexedDB телефона/компьютера. Скачайте копию — и перенесите курс на другое устройство.</p>
+    <div class="today-actions">
+      <button class="btn primary" id="exportBtn">⬇ Скачать копию прогресса</button>
+      <button class="btn" id="importBtn">⬆ Загрузить копию</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <span class="muted" id="importMsg"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ КУРС ============ -->
+<section class="panel" id="panel-course">
+  <div class="card course-bar">
+    <div class="seg" id="courseLangSeg">
+      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский 简体</button>
+      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский فصحى</button>
+    </div>
+    <div class="course-progress">
+      <div class="progress-bar"><div class="progress-fill" id="courseFill"></div></div>
+      <div class="progress-caption" id="courseCaption">0 из 8 юнитов</div>
+    </div>
+  </div>
+
+  <div class="units" id="unitsList"></div>
+
+  <!-- Урок (открывается поверх списка) -->
+  <div class="lesson" id="lessonView" hidden>
+    <div class="lesson-head">
+      <button class="btn ghost" id="lessonBack">← Все юниты</button>
+      <div class="lesson-title" id="lessonTitle"></div>
+    </div>
+    <div class="stepper" id="lessonStepper"></div>
+    <div class="lesson-body" id="lessonBody"></div>
+    <div class="lesson-nav">
+      <button class="btn" id="stagePrev">← Назад</button>
+      <button class="btn primary" id="stageNext">Далее →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ АУДИО ============ -->
+<section class="panel" id="panel-audio">
+  <div class="card audio-setup">
+    <div class="seg" id="audioLangSeg">
+      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
+      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+    </div>
+    <div class="seg wide" id="audioModeSeg">
+      <button class="seg-btn active" data-mode="pimsleur">🎧 Прогноз</button>
+      <button class="seg-btn" data-mode="explore">👁 Пары</button>
+      <button class="seg-btn" data-mode="train">🔁 Тренировка</button>
+    </div>
+    <select id="audioUnit"></select>
+    <label class="chk"><input type="checkbox" id="autoSpeakA" checked> авто-озвучка</label>
+    <div class="muted" id="audioHint"></div>
+  </div>
+  <div id="audioArea"></div>
+</section>
+
+<!-- ============ КАРТОЧКИ ============ -->
+<section class="panel" id="panel-cards">
+  <div class="card cards-setup">
+    <div class="seg" id="cardLangSeg">
+      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
+      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+    </div>
+    <div class="seg" id="cardShowSeg" title="Что показывать спереди (как в Pleco)">
+      <button class="seg-btn active" data-show="w">Слово</button>
+      <button class="seg-btn" data-show="wp">Слово+пиньинь</button>
+      <button class="seg-btn" data-show="p">Пиньинь</button>
+      <button class="seg-btn" data-show="pa">Пиньинь+аудио</button>
+    </div>
+    <div class="seg" id="cardTestSeg" title="Тип теста (как в Pleco)">
+      <button class="seg-btn active" data-test="self">Самооценка</button>
+      <button class="seg-btn" data-test="mc">Выбор</button>
+      <button class="seg-btn" data-test="input">Ввод</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="autoSpeak" checked> авто-озвучка</label>
+    <button class="btn primary" id="startSession">Начать сессию (10)</button>
+    <div class="cards-stats" id="cardsStats"></div>
+  </div>
+
+  <div class="flash-wrap" id="flashWrap" hidden>
+    <div class="flash-top">
+      <span id="flashProgress">1 / 10</span>
+      <span class="flash-box" id="flashBox"></span>
+    </div>
+    <div class="flashcard" id="flashcard">
+      <div class="flash-inner" id="flashInner">
+        <div class="flash-face flash-front" id="flashFront"></div>
+        <div class="flash-face flash-back" id="flashBack"></div>
+      </div>
+    </div>
+    <div class="flash-hint" id="flashHint">Тап — перевернуть · свайп ←/→ — оценка · 🔊 повторить</div>
+    <div class="flash-btns" id="flashBtns" hidden>
+      <button class="btn grade again" data-g="0">Не знал</button>
+      <button class="btn grade hard" data-g="1">Почти</button>
+      <button class="btn grade good" data-g="2">Знал</button>
+      <button class="btn grade easy" data-g="3">Легко</button>
+    </div>
+    <div class="mc-opts" id="mcOpts" hidden></div>
+    <div class="input-row" id="inputRow" hidden>
+      <input type="text" id="answerInput" placeholder="Введите перевод…">
+      <button class="btn primary" id="answerCheck">Проверить</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ РЕЧЬ ============ -->
+<section class="panel" id="panel-speak">
+  <div class="card">
+    <h3>🗣 Тренажёр речи</h3>
+    <div class="seg" id="speakLangSeg">
+      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
+      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+    </div>
+    <div class="seg wide" id="speakModeSeg">
+      <button class="seg-btn active" data-mode="hear">👂 Hear it! Say it!</button>
+      <button class="seg-btn" data-mode="role">🎭 Роль-плей</button>
+      <button class="seg-btn" data-mode="mono">🗣 Монологи</button>
+    </div>
+    <div class="muted" id="speakHint"></div>
+    <div id="speakArea"></div>
+  </div>
+
+  <div class="card">
+    <h3>🎙 Диктофон</h3>
+    <p class="muted">Запишите речь, прослушайте и сравните с 🔊 эталоном. Записи хранятся в браузере.</p>
+    <div class="rec-row">
+      <button class="btn rec-btn" id="recBtn">● Записать</button>
+      <span class="rec-timer" id="recTimer">00:00</span>
+      <button class="btn" id="recPlay" disabled>▶ Слушать</button>
+      <button class="btn ghost" id="recClear" disabled>✕ Удалить</button>
+    </div>
+    <div class="rec-hint" id="recHint"></div>
+    <div class="notes-list" id="recList"></div>
+  </div>
+
+  <div class="card">
+    <h3>📝 Дневник речи</h3>
+    <textarea id="voiceNote" rows="3" placeholder="Что сказал(а) сегодня вслух? Сколько минут? Что не получилось?"></textarea>
+    <div class="note-actions">
+      <button class="btn primary" id="saveNote">Сохранить</button>
+      <span class="muted" id="noteSaved"></span>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+</section>
+
+<!-- ============ СЛОВАРЬ ============ -->
+<section class="panel" id="panel-dict">
+  <div class="card words-toolbar">
+    <div class="seg" id="wordLangSeg">
+      <button class="seg-btn active" data-lang="zh">🇨🇳 Китайский</button>
+      <button class="seg-btn" data-lang="ar">🇸🇦 Арабский</button>
+    </div>
+    <input type="search" id="wordSearch" placeholder="Поиск: слово, пиньинь, перевод…">
+    <select id="wordTheme">
+      <option value="">Все темы</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="onlyNew"> только неизученные</label>
+    <span class="word-count" id="wordCount"></span>
+  </div>
+  <div class="cards-note">
+    Тап по слову — карточка с действиями: 🔊 озвучка · ✓ выучено · ➕ в колоду SRS (как в Pleco: один тап из словаря — и слово в повторении).
+    Ядро: <b>HSK 1–3</b> для китайского, <b>1000 частотных слов MSA</b> для арабского.
+  </div>
+  <div class="words-grid" id="wordsGrid"></div>
+</section>
+</main>
+
+<footer class="footer">
+  Прогресс хранится локально. Курс построен на методиках Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco.
+</footer>
+
+<script src="data.js"></script>
+<script src="units.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
