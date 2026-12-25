@@ -73,7 +73,7 @@
 </header>
 
 <nav class="tabs" id="tabs">
-  <button class="tab active" data-tab="home"><svg class="ic"><use href="#i-home"/></svg>Главная</button>
+  <button class="tab active" data-tab="home" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Главная</button>
   <button class="tab" data-tab="course"><svg class="ic"><use href="#i-book"/></svg>Курс</button>
   <button class="tab" data-tab="audio"><svg class="ic"><use href="#i-headphones"/></svg>Аудио</button>
   <button class="tab" data-tab="cards"><svg class="ic"><use href="#i-layers"/></svg>Карточки</button>
@@ -203,6 +203,14 @@
     </div>
     <select id="audioUnit"></select>
     <label class="chk"><input type="checkbox" id="autoSpeakA" checked> авто-озвучка</label>
+    <div class="audio-rate">
+      <span class="audio-rate-label"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Скорость речи</span>
+      <div class="seg" id="audioRateSeg" role="group" aria-label="Скорость речи">
+        <button class="seg-btn" data-rate="0.75" aria-pressed="false">0.75×</button>
+        <button class="seg-btn active" data-rate="0.9" aria-pressed="true">0.9×</button>
+        <button class="seg-btn" data-rate="1.05" aria-pressed="false">1.05×</button>
+      </div>
+    </div>
     <div class="muted" id="audioHint"></div>
   </div>
   <div id="audioArea"></div>
@@ -512,6 +520,14 @@
         <button class="btn primary btn-lg" id="obFinishLesson"><svg class="ic"><use href="#i-play"/></svg>Начать первый урок</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="update-bar" id="updateBar" hidden role="status" aria-live="polite">
+  <span class="update-text"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Доступна новая версия</span>
+  <div class="update-acts">
+    <button class="btn mini ghost" id="updateLater" type="button">Позже</button>
+    <button class="btn mini primary" id="updateNow" type="button">Обновить</button>
   </div>
 </div>
 

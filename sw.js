@@ -1,7 +1,7 @@
 /* Service Worker: офлайн-кэш для PWA
    ВАЖНО: после изменения app.js/data.js/units.js/styles.css/index.html
    поднимай CACHE на следующий номер — иначе SW будет отдавать старый кэш. */
-const CACHE = "speak90-v13";
+const CACHE = "speak90-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,8 +23,14 @@ const ASSETS = [
   "./icons/icon-maskable-512.png",
 ];
 
+/* Новый воркер ждёт, пока пользователь не нажмёт «Обновить» в баннере:
+   так обновление не подменяет ассеты посреди открытого урока/сессии. */
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+});
+
+self.addEventListener("message", e => {
+  if(e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", e => {

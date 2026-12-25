@@ -577,6 +577,16 @@
     "Озвучить": "Play audio",
     "Точность в сессии": "Session accuracy",
     "Что учить в сессии": "What to study in this session",
+    "Разбор ошибок": "Mistake review",
+    "Ошибок нет — отличная работа!": "No mistakes — great job!",
+    "ваш ответ:": "your answer:",
+    "Повторить тест": "Retake quiz",
+    "Прогресс сессии": "Session progress",
+    "Заново": "Restart",
+    "Сессия начата заново": "Session restarted",
+    "Доступна новая версия": "A new version is available",
+    "Позже": "Later",
+    "Обновить": "Update",
     "✓ Выучено": "✓ Learned",
   };
   if (typeof window.__i18nAdd === "function") window.__i18nAdd("en", DICT_EN);

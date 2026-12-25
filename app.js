@@ -24,7 +24,7 @@ function yesterdayKey(){
 
 const STATE_KEYS = ["xpDay","xp","goal","streak","learned","srs","audioSrs","units",
                     "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate","lang",
-                    "cardDeck","cardSize","cardTheme"];
+                    "cardDeck","cardSize","cardTheme","lastStage","lastTest"];
 
 let state = {
   xpDay: LS.get("xpDay",""), xp: LS.get("xp",0), goal: LS.get("goal",100),
@@ -43,6 +43,8 @@ let state = {
   cardTheme: LS.get("cardTheme",""),        // тема слов для сессии ("" = все)
   rate: LS.get("rate",0.9),                 // скорость речи: 0.75 / 0.9 / 1.05
   lang: LS.get("lang","zh"),                // единый язык обучения для всех разделов
+  lastStage: LS.get("lastStage",null),      // последнее место в уроке: {lang, uid, stage}
+  lastTest: LS.get("lastTest",null),        // последний тест: {lang, uid, wrong:[], ...}
 };
 function save(){ STATE_KEYS.forEach(k => LS.set(k, state[k])); }
 
@@ -350,23 +352,53 @@ function langNameLower(lang){ return LANG_NAME_LOWER[lang] || LANG_NAME_LOWER.zh
 function wordOf(lang, w){ return wordsOf(lang).find(x => x.w === w); }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 /* SVG-иконка из спрайта (index.html) */
-function ico(n, cls){ return `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${n}"/></svg>`; }
+function ico(n, cls){ return `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="#i-${n}"/></svg>`; }
 /* убрать пиктограммы-эмодзи из служебных строк (тосты, подсказки) */
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{2716}\u{2718}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
 function stripEmoji(s){ return String(s).replace(EMOJI_RE, "").replace(/\s{2,}/g, " ").trim(); }
 function toast(msg){
   let el = $("#toast");
-  if(!el){ el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
+  if(!el){
+    el = document.createElement("div"); el.id = "toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-atomic", "true");
+    document.body.appendChild(el);
+  }
   el.textContent = stripEmoji(msg); el.classList.add("show");
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+/* прокрутка наверх с учётом prefers-reduced-motion */
+const REDUCED_MOTION = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+function scrollTopSmooth(){
+  window.scrollTo({top:0, behavior: REDUCED_MOTION.matches ? "auto" : "smooth"});
+}
+/* фокус-трап для открытых модальных окон (Tab / Shift+Tab) */
+function trapFocus(modal, e){
+  if(!modal || modal.hidden || e.key !== "Tab") return;
+  const items = [...modal.querySelectorAll('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && !el.hidden && el.getClientRects().length > 0 &&
+      getComputedStyle(el).visibility !== "hidden");
+  if(!items.length){ e.preventDefault(); return; }
+  const first = items[0], last = items[items.length - 1];
+  const active = document.activeElement;
+  if(e.shiftKey){
+    if(active === first || !modal.contains(active)){ e.preventDefault(); last.focus(); }
+  }else if(active === last || !modal.contains(active)){ e.preventDefault(); first.focus(); }
 }
 
 /* ---------- ТАБЫ ---------- */
 function goTab(name){
   stopAllSpeech();
-  $$("#tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  $$("#tabs .tab").forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle("active", on);
+    if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   $$("main .panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
-  window.scrollTo({top:0, behavior:"smooth"});
+  syncWakeLock(name === "audio");            // экран не гаснет во время аудио-сессии
+  scrollTopSmooth();
+  if(name === "home") renderHome();
   if(name === "course") renderCourse();
   if(name === "audio") renderAudio();
   if(name === "cards") renderCardsStats();
@@ -412,6 +444,22 @@ function nextLessonRef(lang){
   return null;
 }
 function findUnit(lang, uid){ return unitsOf(lang).find(u => u.id === uid); }
+/* «Продолжить с точного места»: если в незавершённом юните сохранён этап — открываем его */
+function resumeRef(lang){
+  lang = lang || state.lang;
+  const ls = state.lastStage;
+  if(ls && ls.lang === lang && ls.uid && Number.isInteger(ls.stage) && ls.stage >= 0 && ls.stage < STAGES.length){
+    const ui = unitsOf(lang).findIndex(u => u.id === ls.uid);
+    if(ui >= 0 && unitUnlocked(lang, ui) && !uStages(lang, ls.uid).every(Boolean))
+      return {lang, uid: ls.uid, stage: ls.stage, saved: true};
+  }
+  return nextLessonRef(lang);
+}
+function rememberStage(lang, uid, stage){
+  const s = +stage || 0;
+  state.lastStage = {lang, uid, stage: s};
+  save();
+}
 
 /* уровни курса: по 4 юнита — от базы к свободному разговору */
 const LEVELS = [
@@ -425,7 +473,7 @@ function renderCourse(){
   const done = units.filter(u => uStages(cLang, u.id).every(Boolean)).length;
   $("#courseFill").style.width = (done / units.length * 100) + "%";
   $("#courseCaption").textContent = `${done} из ${units.length} юнитов пройдено · урок = 5 этапов с проверкой`;
-  const next = nextLessonRef();
+  const next = resumeRef(cLang);
   const PER = 4;                                    // юнитов в уровне
   let html = "";
   units.forEach((u, ui) => {
@@ -442,6 +490,8 @@ function renderCourse(){
     const st = uStages(cLang, u.id);
     const n = st.filter(Boolean).length;
     const isNext = next && next.lang === cLang && next.uid === u.id;
+    const hereStage = (state.lastStage && state.lastStage.lang === cLang &&
+      state.lastStage.uid === u.id && !st.every(Boolean)) ? state.lastStage.stage : null;
     const unlocked = unitUnlocked(cLang, ui);
     html += `<div class="unit ${n === STAGES.length ? "done" : ""} ${isNext ? "current" : ""} ${unlocked ? "" : "locked"}" data-uid="${u.id}" data-i="${ui}">
       <div class="unit-n">${unlocked ? u.n : ico("lock")}</div>
@@ -449,7 +499,9 @@ function renderCourse(){
         <div class="unit-t">${u.title}</div>
         <div class="unit-goal">${u.goal}</div>
         <div class="unit-dots">${st.map(d => `<span class="dot ${d ? "on" : ""}"></span>`).join("")}
-          <span class="unit-cap">${n}/${STAGES.length}</span></div>
+          <span class="unit-cap">${n}/${STAGES.length}</span>
+          ${hereStage != null ? `<span class="unit-here">${ico("play")}${STAGES[hereStage].name}</span>` : ""}</div>
+        <div class="unit-bar" aria-hidden="true"><span style="width:${Math.round(n / STAGES.length * 100)}%"></span></div>
       </div>
       <div class="unit-status">${!unlocked ? "" : n === STAGES.length ? ico("check") : isNext ? ico("play") : ico("chevron-right")}</div>
     </div>`;
@@ -478,8 +530,14 @@ function openLesson(lang, uid, stage){
   if(!u) return;
   if(stage === undefined){
     const st = uStages(lang, uid);
-    stage = st.findIndex(x => !x);
-    if(stage < 0) stage = STAGES.length - 1;
+    const ls = state.lastStage;
+    if(ls && ls.lang === lang && ls.uid === uid && Number.isInteger(ls.stage) &&
+       ls.stage >= 0 && ls.stage < STAGES.length && !st.every(Boolean)){
+      stage = ls.stage;                           // продолжить с точного места
+    }else{
+      stage = st.findIndex(x => !x);
+      if(stage < 0) stage = STAGES.length - 1;
+    }
   }
   cur = {lang, uid, stage, xp:0, forceSpeak:false};
   cLang = lang;
@@ -489,7 +547,7 @@ function openLesson(lang, uid, stage){
   $("#lessonView").hidden = false;
   $("#lessonTitle").textContent = `Юнит ${u.n} · ${u.title} — ${u.goal}`;
   renderStage();
-  window.scrollTo({top:0, behavior:"smooth"});
+  scrollTopSmooth();
 }
 function closeLesson(){
   stopAllSpeech();
@@ -513,7 +571,10 @@ function renderStage(){
   const {lang, uid, stage} = cur;
   const u = findUnit(lang, uid);
   const st = uStages(lang, uid);
+  rememberStage(lang, uid, stage);             // точное место для «Продолжить»
   if(stage !== 4) cur.forceSpeak = false;
+  if(stage !== 3) cur.forceTest = false;
+  if(stage !== 3) quiz = null;                 // ушли с теста — старые таймеры вопроса не должны срабатывать
   $("#lessonStepper").innerHTML = STAGES.map((s,i) => `
     <button class="step ${st[i] ? "done" : ""} ${i === stage ? "active" : ""}" data-i="${i}">
       <span class="step-ic">${ico(s.icon)}</span>
@@ -533,9 +594,9 @@ function renderStage(){
   if(stage === 0) renderVocabStage(body, lang, u, st[0]);
   else if(stage === 1) renderGrammarStage(body, lang, u, st[1]);
   else if(stage === 2) renderDialogueStage(body, lang, u, st[2]);
-  else if(stage === 3) renderTestStage(body, lang, u, st[3]);
+  else if(stage === 3) renderTestStage(body, lang, u, st[3] && !cur.forceTest);
   else renderSpeakStage(body, lang, u, st[4], cur.forceSpeak);
-  window.scrollTo({top:0, behavior:"smooth"});
+  scrollTopSmooth();
 }
 
 /* ============================================================
@@ -699,14 +760,24 @@ function renderLessonSummary(body, lang, u){
   const units = unitsOf(lang);
   const idx = units.findIndex(x => x.id === u.id);
   const next = units[idx + 1];
+  const lt = state.lastTest;
+  const ltOk = lt && lt.lang === lang && lt.uid === u.id && Array.isArray(lt.wrong);
+  const ltWrong = ltOk ? lt.wrong : [];
   body.innerHTML = `
     <div class="quiz-card">
       <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Юнит ${u.n} пройден!</div>
       <div class="quiz-score ok">+${cur.xp || 0} XP за урок</div>
       <p class="muted">Все 5 этапов закрыты: слова · грамматика · диалог · тест · речь.
         Прогресс сохранён на устройстве.</p>
+      ${ltWrong.length
+        ? `<div class="quiz-review summary-review">
+            <div class="review-head">Разбор ошибок <span class="cnt">(${ltWrong.length})</span></div>
+            ${quizWrongHtml(ltWrong)}
+          </div>`
+        : ltOk ? `<p class="quiz-ok-line">Ошибок нет — отличная работа!</p>` : ""}
       <div class="hear-acts" style="margin-top:16px">
         <button class="btn" id="sumRepeat"><svg class="ic"><use href="#i-rotate"/></svg>Повторить речь</button>
+        ${ltWrong.length ? `<button class="btn" id="sumRetryTest"><svg class="ic"><use href="#i-rotate"/></svg>Повторить тест</button>` : ""}
         ${next
           ? `<button class="btn primary" id="sumNext">Следующий юнит →</button>`
           : `<button class="btn primary" id="sumDone">К юнитам ✓</button>`}
@@ -714,6 +785,8 @@ function renderLessonSummary(body, lang, u){
     </div>`;
   const rp = body.querySelector("#sumRepeat");
   if(rp) rp.onclick = () => { cur.forceSpeak = true; cur.stage = 4; renderStage(); };
+  const rtest = body.querySelector("#sumRetryTest");
+  if(rtest) rtest.onclick = () => { cur.forceTest = true; cur.forceSpeak = false; cur.stage = 3; renderStage(); };
   const nx = body.querySelector("#sumNext");
   if(nx) nx.onclick = () => { cur.xp = 0; openLesson(lang, next.id); };
   const dn = body.querySelector("#sumDone");
@@ -823,7 +896,7 @@ function renderDialogueStage(body, lang, u, done){
 }
 
 /* ---- Этап 4: Тест (правило 80%, как в Pimsleur/Busuu) ---- */
-let quiz = null;
+let quiz = null, quizTok = 0;
 function buildQuiz(lang, u){
   const list = wordsOf(lang);
   const words = u.vocab.map(w => list.find(x => x.w === w)).filter(Boolean);
@@ -870,7 +943,7 @@ function renderTestStage(body, lang, u, done){
     body.querySelector("#testAgain").onclick = () => renderTestStage(body, lang, u, false);
     return;
   }
-  quiz = {lang, uid:u.id, qs:buildQuiz(lang,u), i:0, correct:0};
+  quiz = {lang, uid:u.id, qs:buildQuiz(lang,u), i:0, correct:0, wrong:[], tok:++quizTok};
   if(!quiz.qs.length){
     // мало слов — этап закрывается вручную, чтобы урок не вставал
     body.innerHTML = `<div class="muted">Недостаточно слов для теста.</div>` + stageDoneBar(3, false, 20);
@@ -882,6 +955,7 @@ function renderTestStage(body, lang, u, done){
 function drawQuestion(body, done){
   const q = quiz.qs[quiz.i];
   const total = quiz.qs.length;
+  const myTok = quiz.tok, myIdx = quiz.i;
   body.innerHTML = `
     <div class="stage-head"><h3>${ico("clipboard")}Тест — вопрос ${quiz.i+1} из ${total}</h3>
       <p class="muted">Нужно ≥80% верных ответов, чтобы закрыть этап.</p>
@@ -919,11 +993,17 @@ function drawQuestion(body, done){
       quiz.correct++;
       fb.innerHTML = `<span class="ok">✓ Верно!</span>`;
     }else{
+      const given = String(val == null ? "" : val).trim();
+      quiz.wrong.push({
+        type: q.type, prompt: q.type === "audio" ? "" : q.prompt, sub: q.sub || "",
+        ans: q.ans, say: q.say || "", given,
+      });
       fb.innerHTML = `<span class="bad">✗ Неверно. Правильно: <b data-raw>${q.ans}</b></span>`;
     }
     if(q.say && !ok && $("#panel-course").classList.contains("active")) sched(() => speak(q.say, lang0()), 400);
-    // переход дальше — обычный таймер: при уходе с вкладки квиз не должен «зависнуть»
+    // переход дальше: таймер не должен «дорисовать» вопрос в другом этапе/новом тесте
     setTimeout(() => {
+      if(!quiz || quiz.tok !== myTok || quiz.i !== myIdx || !body.querySelector("#quizRes")) return;
       quiz.i++;
       if(quiz.i >= quiz.qs.length) finishQuiz(body);
       else drawQuestion(body);
@@ -939,17 +1019,40 @@ function drawQuestion(body, done){
   }
 }
 function lang0(){ return quiz ? quiz.lang : "zh"; }
+/* список ошибок теста: используется в результате и в итоговом экране урока */
+function quizWrongHtml(wrong){
+  if(!wrong || !wrong.length) return "";
+  return `<div class="review-list">${wrong.map(w => {
+    const qText = w.type === "audio" ? (w.say || "") : (w.prompt || w.say || "");
+    return `<div class="review-row">
+      ${w.type === "audio" ? `<span class="review-tag">Аудио</span>` : ""}
+      <span class="review-q" data-raw>${esc(qText)}</span>
+      <span class="review-arrow" aria-hidden="true">→</span>
+      <span class="review-a" data-raw>${esc(w.ans || "")}</span>
+      ${w.given ? `<span class="review-given">ваш ответ: <span data-raw>${esc(w.given)}</span></span>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
 function finishQuiz(body){
   const total = quiz.qs.length;
   const pct = Math.round(quiz.correct / total * 100);
   const passed = pct >= 80;
+  const wrong = (quiz.wrong || []).slice();
+  state.lastTest = {lang: quiz.lang, uid: quiz.uid, wrong, total, correct: quiz.correct, pct, passed, at: Date.now()};
+  save();
   const fb = $("#quizRes");
   fb.hidden = false;
   fb.innerHTML = `
     <div class="quiz-score ${passed ? "ok" : "bad"}">${quiz.correct}/${total} · ${pct}%</div>
     ${passed
       ? `<p>Отлично! Этап «Тест» закрыт.</p><button class="btn primary" id="quizNext">Дальше →</button>`
-      : `<p>Нужно ≥80%. Повторите слова и попробуйте ещё раз.</p><button class="btn" id="quizRetry"><svg class="ic"><use href="#i-rotate"/></svg>Пройти заново</button>`}`;
+      : `<p>Нужно ≥80%. Повторите слова и попробуйте ещё раз.</p><button class="btn" id="quizRetry"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-rotate"/></svg>Пройти заново</button>`}
+    ${wrong.length
+      ? `<div class="quiz-review">
+          <div class="review-head">Разбор ошибок <span class="cnt">(${wrong.length})</span></div>
+          ${quizWrongHtml(wrong)}
+        </div>`
+      : `<p class="quiz-ok-line">Ошибок нет — отличная работа!</p>`}`;
   lessonXp(quiz.correct * 5);
   if(passed){
     const already = uStages(quiz.lang, quiz.uid)[3];
@@ -1070,9 +1173,46 @@ $$("#audioModeSeg .seg-btn").forEach(b => b.onclick = () => {
 $("#audioUnit").onchange = e => { aUnit = e.target.value; renderAudio(); };
 $("#autoSpeakA").onchange = e => { state.autoSpeakA = e.target.checked; save(); };
 
+/* скорость речи: сегмент на вкладке «Аудио» синхронен с настройками */
+function syncRateUi(){
+  $$("#audioRateSeg .seg-btn").forEach(b => {
+    const on = Math.abs((+b.dataset.rate) - (+state.rate)) < 0.001;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const rs = $("#rateSel");
+  if(rs) rs.value = String(state.rate);
+}
+function setRate(v){
+  state.rate = +v || 0.9; save(); syncRateUi();
+  toast(`Скорость речи: ${state.rate}×`);
+}
+$$("#audioRateSeg .seg-btn").forEach(b => b.onclick = () => setRate(b.dataset.rate));
+
+/* Wake Lock: не даём экрану гаснуть, пока открыта вкладка «Аудио» */
+let wakeLock = null;
+async function syncWakeLock(on){
+  try{
+    if(on && "wakeLock" in navigator && document.visibilityState === "visible"){
+      if(!wakeLock || wakeLock.released){
+        wakeLock = await navigator.wakeLock.request("screen");
+        if(wakeLock) wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    }else if(wakeLock){
+      const w = wakeLock; wakeLock = null;
+      try{ await w.release(); }catch(e){}
+    }
+  }catch(e){ wakeLock = null; }
+}
+document.addEventListener("visibilitychange", () => {
+  const onAudio = !!($("#panel-audio") && $("#panel-audio").classList.contains("active"));
+  syncWakeLock(onAudio && document.visibilityState === "visible");
+});
+
 function renderAudio(){
   stopAllSpeech();
   $("#autoSpeakA").checked = state.autoSpeakA;
+  syncRateUi();
   fillAudioUnitSelect();
   const hints = {
     pimsleur: "Интервальное повторение: русская фраза → пауза — произнесите вслух → показ ответа → повтор через растущие интервалы внутри сессии.",
@@ -1087,18 +1227,20 @@ function renderAudio(){
 }
 
 /* ---- Pimsleur: Graduated Interval Recall ---- */
-function startPimsleur(area){
+function startPimsleur(area, force){
+  area = area || $("#audioArea");
   const key = contentKey(aLang) + "|" + aUnit;
   // возврат на вкладку «Аудио» — продолжаем незаконченную сессию, а не начинаем заново
-  if(pKey === key && pStats && !pStats.finished && pCur){
+  if(!force && pKey === key && pStats && !pStats.finished && pCur){
     area.innerHTML = `<div class="card" id="pimsCard"></div>`;
     pDraw();
     return;
   }
+  stopAllSpeech();
   let ph = collectPhrases(aLang, aUnit);
   if(aUnit === "all") ph = shuffle(ph).slice(0, 20);
   pQueue = shuffle(ph).map(x => ({...x, iv:1, cnt:0}));
-  pStats = {reps:0, shown:0, total:pQueue.length, finished:false};
+  pStats = {reps:0, shown:0, total:pQueue.length, done:0, finished:false};
   pKey = key; pCur = null;
   area.innerHTML = `<div class="card" id="pimsCard"></div>`;
   pNext();
@@ -1108,16 +1250,18 @@ function pNext(){
   if(!pQueue.length){
     if(pStats && !pStats.finished){          // XP выдаём ровно один раз за сессию
       pStats.finished = true; pCur = null;
+      pStats.done = pStats.total;
       addXp(Math.min(30, pStats.reps * 2));
     }
     if(!card || !pStats) return;
     const rate = pStats.shown ? Math.round(pStats.reps / pStats.shown * 10) / 10 : 0;
     card.innerHTML = `
       <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Сессия завершена</div>
+      <div class="aud-progress" role="progressbar" aria-label="Прогресс сессии" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span style="width:100%"></span></div>
       <div class="pims-stats">Фраз показано: <b>${pStats.shown}</b> · повторов: <b>${pStats.reps}</b> · интервалов на фразу: <b>${rate}</b></div>
       <p class="muted">Правило 80%: если «знали» ≥80% фраз — сессия успешна, завтра следующая.</p>
       <button class="btn primary" id="pimsAgain"><svg class="ic"><use href="#i-rotate"/></svg>Ещё раз</button>`;
-    card.querySelector("#pimsAgain").onclick = () => startPimsleur($("#audioArea"));
+    card.querySelector("#pimsAgain").onclick = () => startPimsleur($("#audioArea"), true);
     return;
   }
   pCur = pQueue.shift();
@@ -1128,8 +1272,14 @@ function pDraw(){
   const card = $("#pimsCard");
   if(!card || !pCur) return;
   const cur = pCur;
+  const pct = pStats.total ? Math.min(100, Math.round(pStats.done / pStats.total * 100)) : 0;
   card.innerHTML = `
-    <div class="pims-top"><span>Фраза ${pStats.shown} / ~${pStats.total}</span><span>Повторов: ${pStats.reps}</span></div>
+    <div class="pims-top">
+      <span>Фраза ${pStats.shown} / ~${pStats.total}</span>
+      <span>Повторов: ${pStats.reps}</span>
+      <button class="btn mini aud-restart" id="pimsRestart" type="button">${ico("rotate", "ic-sm")}Заново</button>
+    </div>
+    <div class="aud-progress" role="progressbar" aria-label="Прогресс сессии" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
     <div class="pims-prompt">${cur.ru}</div>
     <div class="pims-timer" id="pimsTimer">5</div>
     <p class="muted">Произнесите перевод вслух, потом нажмите «Показать».</p>
@@ -1159,6 +1309,7 @@ function pDraw(){
     if(state.autoSpeakA) sched(() => speak(cur.t, aLang), 200);
   };
   card.querySelector("#pimsSay").onclick = () => speak(cur.t, aLang);
+  card.querySelector("#pimsRestart").onclick = () => startPimsleur($("#audioArea"), true);
   card.querySelectorAll("#pimsAnswer .grade").forEach(b => b.onclick = () => pGrade(+b.dataset.g));
 }
 function pGrade(g){
@@ -1167,7 +1318,7 @@ function pGrade(g){
   const item = pCur;
   if(g === 2){                 // знал: интервал растёт (GIR)
     item.cnt++; item.iv *= 2;
-    if(item.iv > 16){ pNext(); return; }   // фраза выучена в этой сессии
+    if(item.iv > 16){ pStats.done++; pNext(); return; }   // фраза выучена в этой сессии
   }else if(g === 1){           // почти: повтор скоро
     item.iv = Math.max(2, item.iv);
   }else{                       // не знал: немедленно через 1 позицию
@@ -1187,10 +1338,15 @@ function renderExplore(area){
   const key = contentKey(aLang) + "|" + aUnit;
   if(eKey !== key){ eKey = key; eSeen = new Set(); }   // отметки «прослушано» переживают переключения
   const done = eDone.has(key);
+  const pct = ph.length ? Math.round(eSeen.size / ph.length * 100) : 0;
   area.innerHTML = `
     <div class="card">
       <div class="exp-head"><span id="expCount">${eSeen.size} / ${ph.length} прослушано</span>
-        <button class="btn primary" id="expDone" ${done ? "disabled" : ""}>${done ? "✓ Готово" : "Готово (+10 XP)"}</button></div>
+        <div class="exp-acts">
+          <button class="btn mini" id="expRestart" type="button">${ico("rotate", "ic-sm")}Заново</button>
+          <button class="btn primary" id="expDone" ${done ? "disabled" : ""}>${done ? "✓ Готово" : "Готово (+10 XP)"}</button>
+        </div></div>
+      <div class="aud-progress" role="progressbar" aria-label="Прогресс сессии" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span id="expFill" style="width:${pct}%"></span></div>
       <div class="exp-list">${ph.map((p,i) => `
         <div class="exp-row ${eSeen.has(i) ? "seen" : ""}" data-i="${i}">
           <div class="exp-ru">${p.ru}</div>
@@ -1205,11 +1361,22 @@ function renderExplore(area){
     const i = +row.dataset.i;
     if(!eSeen.has(i)){
       eSeen.add(i); row.classList.add("seen");
+      const pct = ph.length ? Math.round(eSeen.size / ph.length * 100) : 0;
       $("#expCount").textContent = `${eSeen.size} / ${ph.length} прослушано`;
+      const fill = area.querySelector("#expFill");
+      if(fill) fill.style.width = pct + "%";
+      const bar = area.querySelector(".aud-progress");
+      if(bar) bar.setAttribute("aria-valuenow", pct);
     }
     const p = ph[i];
     if(state.autoSpeakA) speak(p.t, aLang);
   });
+  area.querySelector("#expRestart").onclick = () => {
+    stopAllSpeech();
+    eSeen = new Set();
+    renderExplore(area);
+    toast("Сессия начата заново");
+  };
   $("#expDone").onclick = () => {
     if(eDone.has(key)) return;
     eDone.add(key);
@@ -1219,14 +1386,16 @@ function renderExplore(area){
 }
 
 /* ---- Glossika Train: 5 фраз × 5 репов + диктовка ---- */
-function startTrain(area){
+function startTrain(area, force){
+  area = area || $("#audioArea");
   const key = contentKey(aLang) + "|" + aUnit;
   // возврат на вкладку — продолжаем незаконченную тренировку
-  if(key === tKey && tSession && !tSession.finished && tSession.i < tSession.q.length){
+  if(!force && key === tKey && tSession && !tSession.finished && tSession.i < tSession.q.length){
     area.innerHTML = `<div class="card" id="trainCard"></div>`;
     tNext(true);
     return;
   }
+  stopAllSpeech();
   const all = collectPhrases(aLang, aUnit);
   const now = Date.now();
   const srs = state.audioSrs[aLang] || {};
@@ -1263,16 +1432,23 @@ function tNext(resume){
     const pct = s.dictTotal ? Math.round(s.dictRight / s.dictTotal * 100) : 100;
     card.innerHTML = `
       <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Тренировка завершена</div>
+      <div class="aud-progress" role="progressbar" aria-label="Прогресс сессии" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span style="width:100%"></span></div>
       <div class="pims-stats">Повторов пройдено: <b>${s.right}/${s.q.length}</b> · диктовка: ${pct >= 80 ? "отлично" : pct >= 60 ? "неплохо" : "повторите"}</div>
       <button class="btn primary" id="trainAgain"><svg class="ic"><use href="#i-rotate"/></svg>Ещё раз</button>`;
-    card.querySelector("#trainAgain").onclick = () => startTrain($("#audioArea"));
+    card.querySelector("#trainAgain").onclick = () => startTrain($("#audioArea"), true);
     return;
   }
   if(!card) return;
   const {p, r} = s.q[s.i];
   const lastRep = r === 5;
+  const prog = s.q.length ? Math.round(s.i / s.q.length * 100) : 0;
   card.innerHTML = `
-    <div class="pims-top"><span>Фраза ${Math.min(Math.ceil((s.i+1)/5),5)} / 5</span><span>Повтор ${r} / 5</span></div>
+    <div class="pims-top">
+      <span>Фраза ${Math.min(Math.ceil((s.i+1)/5),5)} / 5</span>
+      <span>Повтор ${r} / 5</span>
+      <button class="btn mini aud-restart" id="trainRestart" type="button">${ico("rotate", "ic-sm")}Заново</button>
+    </div>
+    <div class="aud-progress" role="progressbar" aria-label="Прогресс сессии" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog}"><span style="width:${prog}%"></span></div>
     <div class="pims-prompt">${p.ru}</div>
     ${lastRep ? `<p class="muted">5-й повтор — диктовка: слушайте и выберите перевод.</p>
       <button class="btn" id="trPlay"><svg class="ic"><use href="#i-volume"/></svg>Слушать</button>
@@ -1284,6 +1460,7 @@ function tNext(resume){
         <button class="speak big" id="trSay"><svg class="ic"><use href="#i-volume"/></svg></button>
         <button class="btn primary" id="trNext">Далее →</button>
       </div>`}`;
+  card.querySelector("#trainRestart").onclick = () => startTrain($("#audioArea"), true);
   if(lastRep){
     const opts = shuffle([p.ru, ...shuffle(collectPhrases(aLang,"all").filter(x => x.t !== p.t)).slice(0,3).map(x => x.ru)]);
     const ob = card.querySelector("#trOpts");
@@ -1921,7 +2098,7 @@ function renderWords(){
   }
 }
 
-let wordModalW = null;
+let wordModalW = null, wordReturnFocus = null;
 function renderWordModal(){
   const w = wordModalW;
   if(!w) return;
@@ -1943,16 +2120,24 @@ function renderWordModal(){
      </div>`;
 }
 function openWordModal(w){
+  const m = $("#wordModal");
+  if(m && m.hidden) wordReturnFocus = document.activeElement;
   wordModalW = w;
   renderWordModal();
-  const m = $("#wordModal");
   if(m) m.hidden = false;
+  const cls = $("#wordModalClose");
+  if(cls) cls.focus({preventScroll:true});
   if(w && state.autoSpeak) sched(() => { if(wordModalW && wordModalW.w === w.w) speak(w.w, wLang); }, 250);
 }
 function closeWordModal(){
-  wordModalW = null;
   const m = $("#wordModal");
-  if(m) m.hidden = true;
+  const wasOpen = m && !m.hidden;
+  wordModalW = null;
+  if(m && wasOpen) m.hidden = true;
+  if(wasOpen && wordReturnFocus && document.contains(wordReturnFocus)){
+    try{ wordReturnFocus.focus({preventScroll:true}); }catch(e){}
+  }
+  if(wasOpen) wordReturnFocus = null;
 }
 $("#wordsGrid").onclick = e => {
   const el = e.target.closest(".word");
@@ -2101,7 +2286,7 @@ function renderHome(){
   $("#learnLangMeta").textContent = `${done} из ${units.length} юнитов пройдено`;
   $("#hDue").textContent = dueTotal(lang);
 
-  const ref = nextLessonRef(lang);
+  const ref = resumeRef(lang);
   const cbtn = $("#continueBtn");
   if(ref){
     const u = findUnit(lang, ref.uid);
@@ -2126,8 +2311,7 @@ $$("#learnLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.datas
 $("#goalSel").onchange = e => { state.goal = +e.target.value; save(); renderTop(); };
 const rateSelEl = $("#rateSel");
 if(rateSelEl){
-  rateSelEl.value = String(state.rate);
-  rateSelEl.onchange = e => { state.rate = +e.target.value || 0.9; save(); };
+  rateSelEl.onchange = e => { state.rate = +e.target.value || 0.9; save(); syncRateUi(); };
 }
 $("#resetProgress").onclick = () => {
   if(!confirm("Сбросить весь прогресс (курс, XP, карточки, заметки)?")) return;
@@ -2138,9 +2322,11 @@ $("#resetProgress").onclick = () => {
 /* ============================================================
    НАСТРОЙКИ (модальное окно)
 ============================================================ */
+let settingsReturnFocus = null;
 function openSettings(){
   const m = $("#settingsModal");
-  if(!m) return;
+  if(!m || !m.hidden) return;
+  settingsReturnFocus = document.activeElement;
   m.hidden = false;
   document.body.classList.add("modal-open");
   $("#goalSel").value = String(state.goal);
@@ -2149,13 +2335,19 @@ function openSettings(){
   syncUiLang();
   const card = m.querySelector(".modal-card");
   if(card) card.scrollTop = 0;
+  const cls = $("#settingsClose");
+  if(cls) cls.focus({preventScroll:true});
 }
-function closeSettings(){
+function closeSettings(restore = true){
   const m = $("#settingsModal");
-  if(!m) return;
+  if(!m || m.hidden) return;
   m.hidden = true;
   const ob = $("#onboard");
   if(!ob || ob.hidden) document.body.classList.remove("modal-open");
+  if(restore !== false && settingsReturnFocus && document.contains(settingsReturnFocus)){
+    try{ settingsReturnFocus.focus({preventScroll:true}); }catch(e){}
+  }
+  settingsReturnFocus = null;
 }
 const settingsBtnEl = $("#settingsBtn");
 if(settingsBtnEl) settingsBtnEl.onclick = openSettings;
@@ -2228,6 +2420,8 @@ $$("#obUiLangSeg .seg-btn").forEach(b => b.onclick = () => {
 });
 $$("#onboard .ob-goal").forEach(b => b.onclick = () => { obGoal = +b.dataset.obgoal; obSyncPicks(); });
 $("#obBack").onclick = () => obShow(obStep - 1);
+const obPrev2El = $("#obPrev2");
+if(obPrev2El) obPrev2El.onclick = () => obShow(obStep - 1);
 $("#obNext2").onclick = () => obShow(2);
 $("#obPrev3").onclick = () => obShow(1);
 $("#obNext3").onclick = () => obShow(3);
@@ -2235,15 +2429,22 @@ $("#obFinishHome").onclick = () => finishOnboard("home");
 $("#obFinishLesson").onclick = () => finishOnboard("lesson");
 $("#obSkip").onclick = () => { LS.set("onboarded", 1); obClose(); renderHome(); };
 const obReplayEl = $("#onboardReplayBtn");
-if(obReplayEl) obReplayEl.onclick = () => { closeSettings(); startOnboard(); };
+if(obReplayEl) obReplayEl.onclick = () => { closeSettings(false); startOnboard(); };
 
 document.addEventListener("keydown", e => {
+  const ob = $("#onboard"), sm = $("#settingsModal"), wm = $("#wordModal");
+  if(e.key === "Tab"){
+    if(wm && !wm.hidden) return trapFocus(wm, e);
+    if(ob && !ob.hidden) return trapFocus(ob, e);
+    if(sm && !sm.hidden) return trapFocus(sm, e);
+    return;
+  }
   if(e.key !== "Escape") return;
-  const ob = $("#onboard"), sm = $("#settingsModal");
   if(ob && !ob.hidden){
     if(LS.get("onboarded", 0)) obClose();   // первый запуск нельзя закрыть Esc
     return;
   }
+  if(wm && !wm.hidden){ closeWordModal(); return; }
   if(sm && !sm.hidden) closeSettings();
 });
 
@@ -2457,7 +2658,38 @@ $("#importFile").onchange = e => {
    PWA
 ============================================================ */
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const bar = $("#updateBar");
+      let userAsked = false;
+      const showUpdate = worker => {
+        if(!bar || !worker) return;
+        bar.hidden = false;
+        const now = $("#updateNow"), later = $("#updateLater");
+        if(now) now.onclick = () => {
+          userAsked = true;
+          bar.hidden = true;
+          try{ worker.postMessage({type:"SKIP_WAITING"}); }catch(e){}
+          setTimeout(() => { if(userAsked) location.reload(); }, 1200);  // страховка, если controllerchange не придёт
+        };
+        if(later) later.onclick = () => { bar.hidden = true; };
+      };
+      if(reg.waiting) showUpdate(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if(!nw) return;
+        nw.addEventListener("statechange", () => {
+          if(nw.state === "installed" && navigator.serviceWorker.controller) showUpdate(nw);
+        });
+      });
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if(userAsked) location.reload();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if(document.visibilityState === "visible"){ try{ reg.update().catch(() => {}); }catch(e){} }
+      });
+    }).catch(() => {});
+  });
 }
 let deferredPrompt = null;
 window.addEventListener("beforeinstallprompt", e => {
@@ -2541,6 +2773,18 @@ if(ttsTestBtn) ttsTestBtn.onclick = async () => {
 /* ============================================================
    ИНИЦИАЛИЗАЦИЯ
 ============================================================ */
+/* декоративные SVG-иконки не читаются скринридерами */
+(function hideDecorativeIcons(root){
+  const hide = el => {
+    if(!el || el.nodeType !== 1) return;
+    if(el.matches && el.matches("svg.ic")) el.setAttribute("aria-hidden", "true");
+    if(el.querySelectorAll) el.querySelectorAll("svg.ic:not([aria-hidden])").forEach(s => s.setAttribute("aria-hidden", "true"));
+  };
+  hide(document.body);
+  if(window.MutationObserver)
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(hide))).observe(document.body, {childList:true, subtree:true});
+})(document.body);
+
 $("#goalSel").value = String(state.goal);
 $$("#cardShowSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.show === state.cardShow));
 $$("#cardTestSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.test === state.cardTest));
@@ -2555,4 +2799,5 @@ renderWords();
 renderSpeak();
 renderNotes();
 loadRecordings();
+syncRateUi();
 if(!LS.get("onboarded", 0)) startOnboard();
