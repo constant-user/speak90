@@ -227,16 +227,31 @@
       <button class="seg-btn" data-test="mc">Выбор</button>
       <button class="seg-btn" data-test="input">Ввод</button>
     </div>
+    <div class="seg" id="cardDeckSeg" title="Что учить в сессии">
+      <button class="seg-btn active" data-deck="all">Всё</button>
+      <button class="seg-btn" data-deck="due">К повторению</button>
+      <button class="seg-btn" data-deck="new">Новые</button>
+    </div>
+    <div class="cards-filters">
+      <select id="cardTheme" title="Тема слов" aria-label="Тема слов"></select>
+      <div class="seg" id="cardSizeSeg" title="Размер сессии">
+        <button class="seg-btn active" data-size="10">10</button>
+        <button class="seg-btn" data-size="20">20</button>
+        <button class="seg-btn" data-size="50">50</button>
+      </div>
+    </div>
     <label class="chk"><input type="checkbox" id="autoSpeak" checked> авто-озвучка</label>
-    <button class="btn primary" id="startSession">Начать сессию (10)</button>
+    <button class="btn primary" id="startSession">Начать сессию <span id="startCount">(10)</span></button>
     <div class="cards-stats" id="cardsStats"></div>
   </div>
 
   <div class="flash-wrap" id="flashWrap" hidden>
     <div class="flash-top">
       <span id="flashProgress">1 / 10</span>
+      <button class="btn ghost flash-undo" id="flashUndo" title="Отменить последнюю оценку" hidden><svg class="ic ic-sm"><use href="#i-rotate"/></svg>Отменить</button>
       <span class="flash-box" id="flashBox"></span>
     </div>
+    <div class="flash-bar"><div class="flash-bar-fill" id="flashBarFill"></div></div>
     <div class="flashcard" id="flashcard">
       <div class="flash-inner" id="flashInner">
         <div class="flash-face flash-front" id="flashFront"></div>
@@ -255,6 +270,7 @@
       <input type="text" id="answerInput" placeholder="Введите перевод…">
       <button class="btn primary" id="answerCheck">Проверить</button>
     </div>
+    <div class="flash-summary" id="flashSummary" hidden></div>
   </div>
 </section>
 
@@ -313,16 +329,33 @@
     <select id="wordTheme">
       <option value="">Все темы</option>
     </select>
+    <select id="wordSort" title="Сортировка" aria-label="Сортировка">
+      <option value="orig">По порядку курса</option>
+      <option value="alpha">По алфавиту</option>
+      <option value="status">Сначала новые</option>
+    </select>
     <label class="chk"><input type="checkbox" id="onlyNew"> только неизученные</label>
     <span class="word-count" id="wordCount"></span>
+    <div class="dict-actions">
+      <button class="btn primary" id="studyWords">Учить выбранные</button>
+      <button class="btn" id="randomWord"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Случайное слово</button>
+    </div>
   </div>
   <div class="cards-note">
-    Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» — один тап, и слово уже в повторении.
-    Ядро: <b>HSK 1–3</b> для китайского (2652 слова), <b>1728 частотных слов MSA</b> для арабского. Для английского — <b>Oxford 3000</b> (776 слов).
+    Тап по слову — карточка слова: озвучка, «выучено», «в колоду SRS», тренировка одного слова.
+    Ядро: <b>HSK 1–3</b> для китайского (2652 слова), <b>1728 частотных слов MSA</b> для арабского. Для английского — <b>Oxford 3000</b> (3050 слов).
   </div>
   <div class="words-grid" id="wordsGrid"></div>
 </section>
 </main>
+
+<div class="modal" id="wordModal" hidden role="dialog" aria-modal="true" aria-label="Слово">
+  <div class="modal-backdrop" data-close-word></div>
+  <div class="modal-card word-modal-card" role="document">
+    <button class="icon-btn word-modal-close" id="wordModalClose" data-close-word aria-label="Закрыть" title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div id="wordModalBody"></div>
+  </div>
+</div>
 
 <div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-label="Настройки">
   <div class="modal-backdrop" data-close-modal></div>
@@ -433,7 +466,7 @@
       <div class="ob-langs">
         <button class="ob-lang" data-oblang="zh"><span class="lang-dot zh"></span><b>Китайский</b><i>简体中文</i><em>HSK 1–3 · 2652 слова</em></button>
         <button class="ob-lang" data-oblang="ar"><span class="lang-dot ar"></span><b>Арабский</b><i>العربية الفصحى</i><em>1728 частотных слов</em></button>
-        <button class="ob-lang" data-oblang="en"><span class="lang-dot en"></span><b>Английский</b><i>English</i><em>Oxford 3000 · 776 слов</em></button>
+        <button class="ob-lang" data-oblang="en"><span class="lang-dot en"></span><b>Английский</b><i>English</i><em>3050 слов · Oxford 3000</em></button>
       </div>
       <div class="ob-ui-lang">
         <span class="settings-label"><svg class="ic ic-sm"><use href="#i-globe"/></svg>Язык интерфейса</span>

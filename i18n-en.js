@@ -332,13 +332,13 @@
     "Все темы": "All themes",
     "только неизученные": "only unlearned",
     "изучено": "learned",
-    "Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» — один тап, и слово уже в повторении. Ядро:":
-      "Tap a word for actions: audio, “learned”, “add to SRS deck” — one tap and the word is in review. Core:",
+    "Тап по слову — карточка слова: озвучка, «выучено», «в колоду SRS», тренировка одного слова. Ядро:":
+      "Tap a word for its card: audio, “learned”, “add to SRS deck”, single-word practice. Core:",
     "для китайского (2652 слова),": "for Chinese (2652 words),",
     "1728 частотных слов MSA": "1728 frequency words of MSA",
     "для арабского.": "for Arabic.",
     "Для английского —": "For English —",
-    "(776 слов).": "(776 words).",
+    "(3050 слов).": "(3050 words).",
     "语ع speak90 · разговорный курс · работает офлайн, прогресс хранится только на вашем устройстве":
       "语ع speak90 · conversational course · works offline, progress stays only on your device",
     "Что показывать на карточке": "What to show on the card",
@@ -539,7 +539,7 @@
       "You can switch any time — progress is tracked separately for each language.",
     "HSK 1–3 · 2652 слова": "HSK 1–3 · 2652 words",
     "1728 частотных слов": "1728 frequency words",
-    "Oxford 3000 · 776 слов": "Oxford 3000 · 776 words",
+    "3050 слов · Oxford 3000": "3050 words · Oxford 3000",
     "Цель на день": "Daily goal",
     "Регулярность важнее длинных рывков — выбирайте то, что сможете делать каждый день.":
       "Consistency beats cramming — pick something you can do every day.",
@@ -555,6 +555,29 @@
     "Занимайтесь по 10 минут в день — серия дней и XP в шапке покажут прогресс.":
       "Practice 10 minutes a day — your streak and XP in the header show your progress.",
     "На главную": "Go to home",
+    "Начать сессию": "Start session",
+    "Всё": "All",
+    "К повторению": "Due",
+    "Новые": "New",
+    "Тема слов": "Word theme",
+    "Размер сессии": "Session size",
+    "Отменить": "Undo",
+    "Отменить последнюю оценку": "Undo last rating",
+    "Учить выбранные": "Study selected",
+    "Учить слово": "Study this word",
+    "Случайное слово": "Random word",
+    "По порядку курса": "Course order",
+    "По алфавиту": "Alphabetical",
+    "Сначала новые": "New first",
+    "Сортировка": "Sort",
+    "Повторить ошибки": "Review mistakes",
+    "Закрыть сессию": "Close session",
+    "Точность": "Accuracy",
+    "Ошибки": "Mistakes",
+    "Озвучить": "Play audio",
+    "Точность в сессии": "Session accuracy",
+    "Что учить в сессии": "What to study in this session",
+    "✓ Выучено": "✓ Learned",
   };
   if (typeof window.__i18nAdd === "function") window.__i18nAdd("en", DICT_EN);
   else window.__pendingEnDict = DICT_EN;

@@ -1039,3 +1039,61 @@ body.modal-open{overflow:hidden}
   .topbar-right .chip.xp{display:none}
   .ob-goal em{display:none}
 }
+
+/* ============ СЕССИЯ КАРТОЧЕК: прогресс, отмена, итоги ============ */
+.flash-undo{padding:5px 10px;font-size:12px;border-radius:var(--r-pill);white-space:nowrap}
+.flash-undo .ic{width:13px;height:13px}
+.flash-bar{width:100%;max-width:580px;height:5px;background:var(--surface-3);border-radius:var(--r-pill);overflow:hidden}
+.flash-bar-fill{height:100%;width:0;background:var(--accent);border-radius:var(--r-pill);transition:width .25s ease}
+.flash-summary{width:100%;max-width:580px;max-height:min(60vh,520px);overflow:auto;display:flex;flex-direction:column;gap:13px;
+  background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:20px 22px;box-shadow:var(--shadow-pop)}
+.sum-title{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sum-stats{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;color:var(--text-2)}
+.sum-stats b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.sum-breakdown{display:flex;gap:7px;flex-wrap:wrap}
+.sum-breakdown span{background:var(--surface-2);border:1px solid var(--border);padding:4px 10px;border-radius:var(--r-pill);font-size:12.5px;color:var(--text-3)}
+.sum-breakdown b{color:var(--text-2);font-weight:600}
+.sum-head{font-size:13px;color:var(--text-2);font-weight:500}
+.sum-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}
+.sum-row{display:flex;align-items:center;gap:10px;padding:8px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:13.5px}
+.sum-word{font-weight:600;color:var(--text);min-width:72px;flex:none}
+.sum-word.zh{color:var(--zh);font-family:var(--font-cjk);font-size:16px}
+.sum-word.ar{color:var(--ar);font-family:var(--font-ar);font-size:16px}
+.sum-word.en{color:var(--en)}
+.sum-row .word-ru{flex:1;margin:0;font-size:13px;color:var(--text-2);min-width:0}
+.sum-g{color:var(--danger);font-weight:600;font-size:12.5px;flex:none}
+.sum-btns{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.sum-btns .btn{padding:9px 14px;font-size:13.5px}
+.cards-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cards-filters select{min-width:150px;padding:8px 11px;font-size:13.5px}
+.cards-filters .seg-btn{padding:7px 12px;min-width:38px}
+
+/* ============ СЛОВАРЬ: сортировка, действия, карточка слова ============ */
+.words-toolbar select{padding:9px 11px;font-size:13.5px}
+.dict-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dict-actions .btn{padding:9px 13px;font-size:13.5px}
+.cnt{opacity:.7;font-weight:500;font-variant-numeric:tabular-nums}
+.word-modal-card{width:min(470px,100%);padding:22px 22px 20px}
+.word-modal-close{position:absolute;top:12px;right:12px;z-index:2}
+.wm-head{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-right:34px}
+.wm-head .word-main{font-size:34px;line-height:1.15;letter-spacing:-.02em}
+.wm-head .word-main.zh{color:var(--zh);font-family:var(--font-cjk)}
+.wm-head .word-main.ar{color:var(--ar);font-family:var(--font-ar)}
+.wm-head .word-main.en{color:var(--en)}
+.wm-head .word-pron{font-size:14.5px;margin-top:2px}
+.wm-head .word-tag{margin-top:9px}
+.wm-ru{font-size:20px;font-weight:500;color:var(--text);line-height:1.35;margin:16px 0 18px}
+.wm-acts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.wm-acts .btn{justify-content:flex-start;padding:10px 12px;font-size:13.5px;gap:7px}
+@media(max-width:520px){
+  .dict-actions{width:100%}
+  .dict-actions .btn{flex:1;justify-content:center}
+  .words-toolbar select{flex:1;min-width:130px}
+  .cards-filters{width:100%}
+  .cards-filters select{flex:1}
+  .flash-summary{padding:16px 16px 14px}
+  .wm-acts{grid-template-columns:1fr}
+  .word-modal-card{width:100%;padding:20px 18px 18px;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;border-bottom:none}
+  .word-modal-close{top:10px;right:10px}
+  #wordModal{align-items:flex-end;padding:0}
+}

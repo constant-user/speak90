@@ -23,7 +23,8 @@ function yesterdayKey(){
 }
 
 const STATE_KEYS = ["xpDay","xp","goal","streak","learned","srs","audioSrs","units",
-                    "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate","lang"];
+                    "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate","lang",
+                    "cardDeck","cardSize","cardTheme"];
 
 let state = {
   xpDay: LS.get("xpDay",""), xp: LS.get("xp",0), goal: LS.get("goal",100),
@@ -37,6 +38,9 @@ let state = {
   autoSpeakA: LS.get("autoSpeakA",true),
   cardShow: LS.get("cardShow","w"),
   cardTest: LS.get("cardTest","self"),
+  cardDeck: LS.get("cardDeck","all"),       // колода: all (всё) / due (к повторению) / new (новые)
+  cardSize: LS.get("cardSize",10),          // размер сессии: 10 / 20 / 50
+  cardTheme: LS.get("cardTheme",""),        // тема слов для сессии ("" = все)
   rate: LS.get("rate",0.9),                 // скорость речи: 0.75 / 0.9 / 1.05
   lang: LS.get("lang","zh"),                // единый язык обучения для всех разделов
 };
@@ -1315,44 +1319,100 @@ function cardKey(lang, w){ return w; }
 function srsGet(lang, w){ return state.srs[lang]?.[cardKey(lang,w)]; }
 function srsPut(lang, w, card){ state.srs[lang] = state.srs[lang] || {}; state.srs[lang][cardKey(lang,w)] = card; }
 
-function dueCards(lang){
+function dueCards(lang, theme){
   const list = wordsOf(lang);
   const now = Date.now();
   const due = [], fresh = [];
   list.forEach(w => {
+    if(theme && w.t !== theme) return;
     const c = srsGet(lang, w.w);
     if(!c) fresh.push(w);
     else if(c.due <= now) due.push(w);
   });
   return {due, fresh};
 }
+function fillCardThemes(){
+  const sel = $("#cardTheme");
+  if(!sel) return;
+  const cur = state.cardTheme || "";
+  sel.innerHTML = `<option value="">Все темы</option>` +
+    wThemes.filter(t => wThemeName[cLangC] && wThemeName[cLangC][t])
+      .map(t => `<option value="${t}">${wThemeName[cLangC][t]}</option>`).join("");
+  const valid = wThemes.includes(cur) ? cur : "";
+  if(valid !== cur){ state.cardTheme = valid; save(); }
+  sel.value = valid;
+}
+function syncCardSetup(){
+  $$("#cardDeckSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.deck === (state.cardDeck || "all")));
+  $$("#cardSizeSeg .seg-btn").forEach(x => x.classList.toggle("active", +x.dataset.size === (+state.cardSize || 10)));
+  const ct = $("#cardTheme");
+  if(ct) ct.value = wThemes.includes(state.cardTheme) ? state.cardTheme : "";
+}
+function cardCandidates(){
+  const {due, fresh} = dueCards(cLangC, state.cardTheme || "");
+  const deck = state.cardDeck || "all";
+  const size = +state.cardSize || 10;
+  const pool = deck === "due" ? shuffle(due) : deck === "new" ? shuffle(fresh) : [...shuffle(due), ...shuffle(fresh)];
+  return {due, fresh, pool, size, deck};
+}
 function renderCardsStats(){
-  const {due, fresh} = dueCards(cLangC);
+  const {due, fresh, pool, size} = cardCandidates();
   const total = wordsOf(cLangC).length;
   const inSrs = Object.keys(state.srs[cLangC] || {}).length;
   $("#cardsStats").textContent =
     `В словаре: ${total} · в колоде SRS: ${inSrs} · ждут повторения: ${due.length} · новых: ${fresh.length}`;
+  const cnt = $("#startCount");
+  if(cnt) cnt.textContent = "(" + Math.min(size, pool.length) + ")";
+  const sb = $("#startSession");
+  if(sb) sb.disabled = !pool.length;
 }
 
-function startSession(){
-  const {due, fresh} = dueCards(cLangC);
-  queue = [...shuffle(due), ...shuffle(fresh)].slice(0, sessionLen);
-  if(!queue.length){ $("#cardsStats").textContent = "Колода пуста"; return; }
-  idx = 0;
+let srsUndo = [], srsStats = null;
+
+function startSession(customWords){
+  let picked;
+  if(Array.isArray(customWords)){
+    picked = customWords.slice();
+  }else{
+    const {pool, size} = cardCandidates();
+    picked = pool.slice(0, size);
+  }
+  if(!picked.length){
+    toast("Колода пуста");
+    renderCardsStats();
+    return;
+  }
+  queue = picked; idx = 0;
+  gradeLock = false;
+  srsUndo = [];
+  srsStats = {again:0, hard:0, good:0, easy:0, log:[]};
+  $("#flashSummary").hidden = true; $("#flashSummary").innerHTML = "";
+  $("#flashcard").hidden = false;
+  $("#flashHint").hidden = false;
+  $("#flashBtns").hidden = true;
   $("#flashWrap").hidden = false;
   showCard();
 }
-$("#startSession").onclick = startSession;
+$("#startSession").onclick = () => startSession();
+$$("#cardDeckSeg .seg-btn").forEach(b => b.onclick = () => {
+  $$("#cardDeckSeg .seg-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); state.cardDeck = b.dataset.deck; save(); renderCardsStats();
+});
+$$("#cardSizeSeg .seg-btn").forEach(b => b.onclick = () => {
+  $$("#cardSizeSeg .seg-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); state.cardSize = +b.dataset.size; save(); renderCardsStats();
+});
+$("#cardTheme").onchange = e => { state.cardTheme = e.target.value; save(); renderCardsStats(); };
 $$("#cardLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
 $$("#cardShowSeg .seg-btn").forEach(b => b.onclick = () => {
   $$("#cardShowSeg .seg-btn").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.cardShow = b.dataset.show; save();
-  if(!$("#flashWrap").hidden) showCard();
+  if(!$("#flashWrap").hidden && idx < queue.length && $("#flashSummary").hidden) showCard();
 });
 $$("#cardTestSeg .seg-btn").forEach(b => b.onclick = () => {
   $$("#cardTestSeg .seg-btn").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.cardTest = b.dataset.test; save();
-  if(!$("#flashWrap").hidden) showCard();
+  if(!$("#flashWrap").hidden && idx < queue.length && $("#flashSummary").hidden) showCard();
 });
 $("#autoSpeak").onchange = e => { state.autoSpeak = e.target.checked; save(); };
 
@@ -1371,9 +1431,14 @@ function backHtml(w, lang){
 
 function showCard(){
   const w = queue[idx];
+  if(!w) return;
   const lang = cLangC;
   const card = srsGet(lang, w.w);
   $("#flashProgress").textContent = `${idx+1} / ${queue.length}`;
+  const bar = $("#flashBarFill");
+  if(bar) bar.style.width = Math.round(idx / queue.length * 100) + "%";
+  const ubtn = $("#flashUndo");
+  if(ubtn) ubtn.hidden = !srsUndo.length;
   $("#flashBox").textContent = card
     ? `score ${card.s} · ease ${card.e.toFixed(2)} · через ${Math.max(0, Math.round((card.due - Date.now())/86400000))} д`
     : "новое слово";
@@ -1462,7 +1527,11 @@ function grade(g){
   gradeLock = true;
   setTimeout(() => { gradeLock = false; }, 350);
   const w = queue[idx];
-  let c = srsGet(cLangC, w.w) || {s:0, e:2.5, due:Date.now()};
+  const prev = srsGet(cLangC, w.w);
+  const prevLearned = state.learned[cLangC] ? state.learned[cLangC][w.w] : undefined;
+  srsUndo.push({w:w.w, g, idx, card: prev ? Object.assign({}, prev) : null, learned: prevLearned, hadLearned: !!(state.learned[cLangC] && Object.prototype.hasOwnProperty.call(state.learned[cLangC], w.w))});
+  if(srsUndo.length > 50) srsUndo.shift();
+  let c = prev ? Object.assign({}, prev) : {s:0, e:2.5, due:Date.now()};
   if(g === 0){        // не знал
     c.s = Math.max(0, c.s - 150);
     c.e = Math.max(1.3, c.e - 0.2);
@@ -1479,24 +1548,119 @@ function grade(g){
   c.due = Date.now() + Math.max(600000, c.s / 100 * 86400000); // ≥10 мин, иначе score/100 дней
   srsPut(cLangC, w.w, c);
   if(g >= 2){ state.learned[cLangC] = state.learned[cLangC] || {}; state.learned[cLangC][w.w] = true; }
+  if(srsStats){
+    const kind = ["again","hard","good","easy"][g] || "again";
+    srsStats[kind]++;
+    srsStats.log.push({w:w.w, g});
+  }
   addXp(3);
   save();
   idx++;
   if(idx >= queue.length){
-    $("#flashWrap").hidden = true;
-    renderCardsStats(); renderWords(); renderHome();
-    toast("Сессия завершена");
+    finishSession();
     return;
   }
   showCard();
 }
+
+function finishSession(){
+  const st = srsStats || {again:0, hard:0, good:0, easy:0, log:[]};
+  const total = st.log.length;
+  const known = st.good + st.easy;
+  const acc = total ? Math.round(known * 100 / total) : 0;
+  const lost = st.log.filter(x => x.g <= 1);
+  const byW = new Map(wordsOf(cLangC).map(w => [w.w, w]));
+  const rows = lost.map(x => {
+    const w = byW.get(x.w);
+    if(!w) return "";
+    return `<div class="sum-row" data-raw><span class="sum-word ${cLangC}">${esc(w.w)}</span>` +
+      `<span class="word-ru">${esc(w.ru)}</span><span class="sum-g">${x.g === 0 ? "✗" : "~"}</span></div>`;
+  }).join("");
+  $("#flashSummary").innerHTML =
+    `<h3 class="sum-title">Сессия завершена</h3>
+     <div class="sum-stats">
+       <span>Точность: <b>${acc}%</b></span>
+       <span>Верно: <b>${known} / ${total}</b></span>
+     </div>
+     <div class="sum-breakdown">
+       <span>Не знал: <b>${st.again}</b></span><span>Почти: <b>${st.hard}</b></span>
+       <span>Знал: <b>${st.good}</b></span><span>Легко: <b>${st.easy}</b></span>
+     </div>
+     ${rows ? `<div class="sum-head">Ошибки: <b>${lost.length}</b></div><div class="sum-list">${rows}</div>` : ""}
+     <div class="sum-btns">
+       ${lost.length ? `<button class="btn primary" data-sum="mistakes">Повторить ошибки (${lost.length})</button>` : ""}
+       <button class="btn" data-sum="close">Закрыть сессию</button>
+     </div>`;
+  $("#flashSummary").hidden = false;
+  $("#flashcard").hidden = true;
+  $("#flashHint").hidden = true;
+  $("#flashBtns").hidden = true;
+  $("#mcOpts").hidden = true;
+  $("#inputRow").hidden = true;
+  $("#flashProgress").textContent = "Готово";
+  $("#flashBox").textContent = `${known} / ${total}`;
+  const bar = $("#flashBarFill");
+  if(bar) bar.style.width = "100%";
+  const ubtn = $("#flashUndo");
+  if(ubtn) ubtn.hidden = !srsUndo.length;
+  renderCardsStats(); renderWords(); renderHome();
+  toast("Сессия завершена");
+}
+
+$("#flashSummary").onclick = e => {
+  const b = e.target.closest("[data-sum]");
+  if(!b) return;
+  if(b.dataset.sum === "mistakes"){
+    const byW = new Map(wordsOf(cLangC).map(w => [w.w, w]));
+    const words = (srsStats ? srsStats.log : []).filter(x => x.g <= 1).map(x => byW.get(x.w)).filter(Boolean);
+    if(words.length) startSession(words);
+  }else{
+    $("#flashWrap").hidden = true;
+    queue = []; idx = 0; srsUndo = []; srsStats = null;
+  }
+};
+
+function undoGrade(){
+  if(!srsUndo.length) return;
+  const u = srsUndo.pop();
+  if(!u) return;
+  const w = queue[u.idx];
+  if(!w) return;
+  gradeLock = false;
+  state.srs[cLangC] = state.srs[cLangC] || {};
+  if(u.card) state.srs[cLangC][w.w] = u.card;
+  else delete state.srs[cLangC][w.w];
+  if(state.learned[cLangC]){
+    if(u.hadLearned) state.learned[cLangC][w.w] = u.learned;
+    else delete state.learned[cLangC][w.w];
+  }
+  if(srsStats){
+    const kind = ["again","hard","good","easy"][u.g] || "again";
+    srsStats[kind] = Math.max(0, (srsStats[kind] || 0) - 1);
+    if(srsStats.log.length) srsStats.log.pop();
+  }
+  idx = u.idx;
+  $("#flashSummary").hidden = true;
+  $("#flashSummary").innerHTML = "";
+  $("#flashcard").hidden = false;
+  $("#flashHint").hidden = false;
+  save(); renderCardsStats(); renderWords(); renderHome();
+  showCard();
+}
+$("#flashUndo").onclick = undoGrade;
+
 $$("#flashBtns .btn").forEach(b => b.onclick = () => grade(+b.dataset.g));
 
 document.addEventListener("keydown", e => {
-  if($("#panel-cards").classList.contains("active") && !$("#flashWrap").hidden && state.cardTest === "self"){
-    if(e.code === "Space"){ e.preventDefault(); $("#flashcard").click(); }
-    if(!e.repeat && e.key.length === 1 && "1234".includes(e.key)) grade(+e.key - 1);
+  if(!$("#panel-cards").classList.contains("active") || $("#flashWrap").hidden) return;
+  if(e.target && e.target.closest && e.target.closest("input,textarea,select")) return;
+  if((e.key === "u" || e.key === "U" || e.key === "н" || e.key === "Н") && !e.ctrlKey && !e.metaKey && !e.altKey){
+    e.preventDefault(); undoGrade(); return;
   }
+  if(!$("#flashSummary").hidden) return;
+  if(state.cardTest !== "self") return;
+  if(e.code === "Space"){ e.preventDefault(); $("#flashcard").click(); }
+  if(!e.repeat && e.key.length === 1 && "1234".includes(e.key)) grade(+e.key - 1);
 });
 
 /* ============================================================
@@ -1688,40 +1852,59 @@ const wThemeName = {
 let wLimit = 120;               // словарь большой — рисуем порциями
 const W_PAGE = 120;
 
-function renderWords(){
+let lastDictFiltered = [];
+function normSearch(s){
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[\u064B-\u0652\u0640]/g, "")   // арабская огласовка / татвиль
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+}
+function dictFiltered(){
   const list = wordsOf(wLang);
-  const q = $("#wordSearch").value.trim().toLowerCase();
+  const q = normSearch($("#wordSearch").value.trim());
   const th = $("#wordTheme").value;
   const onlyNew = $("#onlyNew").checked;
-
-  const filtered = list.filter(w => {
+  const sort = $("#wordSort") ? $("#wordSort").value : "orig";
+  let arr = list.filter(w => {
     if(th && w.t !== th) return false;
     if(onlyNew && state.learned[wLang]?.[w.w]) return false;
-    if(q && !(w.w.toLowerCase().includes(q) || (w.p||w.tr||"").toLowerCase().includes(q) || w.ru.toLowerCase().includes(q))) return false;
+    if(q){
+      const hay = normSearch([w.w, w.p || "", w.tr || "", w.ru || ""].join("\n"));
+      if(!hay.includes(q)) return false;
+    }
     return true;
   });
+  const loc = wLang === "zh" ? "zh" : wLang === "ar" ? "ar" : "en";
+  if(sort === "alpha") arr = arr.slice().sort((a, b) => a.w.localeCompare(b.w, loc));
+  else if(sort === "status") arr = arr.slice().sort((a, b) => {
+    const la = state.learned[wLang]?.[a.w] ? 1 : 0, lb = state.learned[wLang]?.[b.w] ? 1 : 0;
+    return la - lb || a.w.localeCompare(b.w, loc);
+  });
+  return arr;
+}
 
+function renderWords(){
+  const list = wordsOf(wLang);
+  const filtered = dictFiltered();
+  lastDictFiltered = filtered;
   $("#wordCount").textContent = `изучено ${list.filter(w => state.learned[wLang]?.[w.w]).length} / ${list.length}`;
   const page = filtered.slice(0, wLimit);
   $("#wordsGrid").innerHTML = page.map(w => {
     const learned = state.learned[wLang]?.[w.w];
     const inSrs = !!srsGet(wLang, w.w);
     const pron = wLang === "zh" ? w.p : w.tr;
-    return `<div class="word ${wLang} ${learned ? "learned" : ""}" data-w="${w.w}">
+    return `<div class="word ${wLang} ${learned ? "learned" : ""}" data-w="${esc(w.w)}">
       <div class="word-star">${learned ? "✓" : ""}${inSrs ? `<svg class="ic ic-sm"><use href="#i-layers"/></svg>` : ""}</div>
       <div class="word-top">
         <div>
-          <div class="word-main">${w.w}</div>
-          <div class="word-pron">${pron || ""}</div>
+          <div class="word-main">${esc(w.w)}</div>
+          <div class="word-pron">${esc(pron || "")}</div>
         </div>
         <button class="speak" title="Прослушать"><svg class="ic"><use href="#i-volume"/></svg></button>
       </div>
-      <div class="word-ru">${w.ru}</div>
-      <span class="word-tag">${wThemeName[wLang][w.t] || w.t}</span>
-      <div class="word-acts" hidden>
-        <button class="wa" data-a="learn">${learned ? "✗ Снять ✓" : "✓ Выучено"}</button>
-        <button class="wa" data-a="add">${inSrs ? "В колоде" : `<svg class="ic ic-sm"><use href="#i-plus"/></svg> В колоду`}</button>
-      </div>
+      <div class="word-ru">${esc(w.ru)}</div>
+      <span class="word-tag">${esc(wThemeName[wLang][w.t] || w.t)}</span>
     </div>`;
   }).join("") +
     (filtered.length > page.length
@@ -1730,38 +1913,113 @@ function renderWords(){
     `<div class="muted">Ничего не найдено</div>`;
   const more = $("#wordsMore");
   if(more) more.onclick = () => { wLimit += W_PAGE; renderWords(); };
-
-  $$("#wordsGrid .word").forEach(el => el.onclick = e => {
-    const w = el.dataset.w;
-    const o = list.find(x => x.w === w);
-    if(e.target.closest(".speak")){ speak(w, wLang); return; }
-    const act = e.target.closest(".wa");
-    if(act){
-      if(act.dataset.a === "learn"){
-        state.learned[wLang] = state.learned[wLang] || {};
-        state.learned[wLang][w] = !state.learned[wLang][w];
-        toast(state.learned[wLang][w] ? "✓ Отмечено выученным" : "Снято");
-      }else{
-        if(!srsGet(wLang, w)){
-          srsPut(wLang, w, {s:0, e:2.5, due:Date.now()});
-          toast("Добавлено в колоду SRS");
-          addXp(2);
-        }else toast("Уже в колоде");
-      }
-      save(); renderWords(); renderCardsStats(); renderHome();
-      return;
-    }
-    // тап по карточке — раскрыть действия (1 тап Pleco)
-    const acts = el.querySelector(".word-acts");
-    $$("#wordsGrid .word-acts").forEach(a => { if(a !== acts) a.hidden = true; });
-    acts.hidden = !acts.hidden;
-  });
+  const sw = $("#studyWords");
+  if(sw){
+    const n = Math.min(filtered.length, +state.cardSize || 10);
+    sw.disabled = !filtered.length;
+    sw.innerHTML = `Учить выбранные <span class="cnt">(${n})</span>`;
+  }
 }
 
+let wordModalW = null;
+function renderWordModal(){
+  const w = wordModalW;
+  if(!w) return;
+  const learned = !!state.learned[wLang]?.[w.w];
+  const inSrs = !!srsGet(wLang, w.w);
+  const pron = wLang === "zh" ? (w.p || "") : (w.tr || "");
+  $("#wordModalBody").innerHTML =
+    `<div class="wm-head">
+       <div class="word-main ${wLang}">${esc(w.w)}</div>
+       <div class="word-pron">${esc(pron)}</div>
+       <span class="word-tag">${esc(wThemeName[wLang][w.t] || w.t)}</span>
+     </div>
+     <div class="word-ru wm-ru">${esc(w.ru)}</div>
+     <div class="wm-acts">
+       <button class="btn" data-wa="speak"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Озвучить</button>
+       <button class="btn ${learned ? "" : "primary"}" data-wa="learn">${learned ? "✗ Снять ✓" : "✓ Выучено"}</button>
+       <button class="btn ${inSrs ? "" : "primary"}" data-wa="add">${inSrs ? ico("layers","ic-sm") : ico("plus","ic-sm")}${inSrs ? "В колоде" : "В колоду"}</button>
+       <button class="btn primary" data-wa="study"><svg class="ic ic-sm"><use href="#i-play"/></svg>Учить слово</button>
+     </div>`;
+}
+function openWordModal(w){
+  wordModalW = w;
+  renderWordModal();
+  const m = $("#wordModal");
+  if(m) m.hidden = false;
+  if(w && state.autoSpeak) sched(() => { if(wordModalW && wordModalW.w === w.w) speak(w.w, wLang); }, 250);
+}
+function closeWordModal(){
+  wordModalW = null;
+  const m = $("#wordModal");
+  if(m) m.hidden = true;
+}
+$("#wordsGrid").onclick = e => {
+  const el = e.target.closest(".word");
+  if(!el) return;
+  const key = el.dataset.w;
+  if(e.target.closest(".speak")){ speak(key, wLang); return; }
+  const rec = wordsOf(wLang).find(x => x.w === key);
+  if(rec) openWordModal(rec);
+};
+$$("#wordModal [data-close-word]").forEach(el => el.onclick = closeWordModal);
+$("#wordModalBody").onclick = e => {
+  const b = e.target.closest("[data-wa]");
+  if(!b || !wordModalW) return;
+  const w = wordModalW, key = w.w;
+  const a = b.dataset.wa;
+  if(a === "speak"){ speak(key, wLang); return; }
+  if(a === "learn"){
+    state.learned[wLang] = state.learned[wLang] || {};
+    state.learned[wLang][key] = !state.learned[wLang][key];
+    if(state.learned[wLang][key]){
+      if(!srsGet(wLang, key)){ srsPut(wLang, key, {s:0, e:2.5, due:Date.now()}); addXp(2); }
+      toast("✓ Отмечено выученным");
+    }else toast("Снято");
+  }else if(a === "add"){
+    if(!srsGet(wLang, key)){
+      srsPut(wLang, key, {s:0, e:2.5, due:Date.now()});
+      toast("Добавлено в колоду SRS"); addXp(2);
+    }else toast("Уже в колоде");
+  }else if(a === "study"){
+    closeWordModal();
+    goTab("cards");
+    startSession([w]);
+    return;
+  }
+  save(); renderWordModal(); renderWords(); renderCardsStats(); renderHome();
+};
+$("#studyWords").onclick = () => {
+  const list = lastDictFiltered.slice(0, +state.cardSize || 10);
+  if(!list.length){ toast("Ничего не найдено"); return; }
+  closeWordModal();
+  goTab("cards");
+  startSession(list);
+};
+$("#randomWord").onclick = () => {
+  const list = wordsOf(wLang);
+  if(!list.length) return;
+  openWordModal(list[Math.floor(Math.random() * list.length)]);
+};
+let searchTimer = null;
 $$("#wordLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
-$("#wordSearch").oninput = () => { wLimit = W_PAGE; renderWords(); };
+$("#wordSearch").oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { wLimit = W_PAGE; renderWords(); }, 140);
+};
 $("#wordTheme").onchange = () => { wLimit = W_PAGE; renderWords(); };
+$("#wordSort").onchange = () => { wLimit = W_PAGE; renderWords(); };
 $("#onlyNew").onchange = () => { wLimit = W_PAGE; renderWords(); };
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && wordModalW){ closeWordModal(); return; }
+  if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey &&
+     $("#panel-dict").classList.contains("active") &&
+     !(e.target && e.target.closest && e.target.closest("input,textarea,select"))){
+    e.preventDefault();
+    const inp = $("#wordSearch");
+    if(inp){ inp.focus(); inp.select(); }
+  }
+});
 
 /* ============================================================
    ГЛАВНАЯ
@@ -1801,12 +2059,15 @@ function setLearnLang(lang){
   if(!$("#flashWrap").hidden){
     if(changed) toast("Сессия закрыта: другой язык карточек");
     $("#flashWrap").hidden = true; queue = []; idx = 0;
+    srsUndo = []; srsStats = null;
+    const fs = $("#flashSummary"); if(fs){ fs.hidden = true; fs.innerHTML = ""; }
   }
   aUnit = "all"; hearQ = []; hearI = 0; wLimit = W_PAGE;
   fillAudioUnitSelect();
   const wt = $("#wordTheme");
   if(wt) wt.innerHTML = `<option value="">Все темы</option>` +
     wThemes.map(t => `<option value="${t}">${wThemeName[lang][t]}</option>`).join("");
+  fillCardThemes();
   if($("#panel-audio").classList.contains("active")) renderAudio();
   if($("#panel-cards").classList.contains("active")) renderCardsStats();
   if($("#panel-speak").classList.contains("active")) renderSpeak();
@@ -2283,6 +2544,7 @@ if(ttsTestBtn) ttsTestBtn.onclick = async () => {
 $("#goalSel").value = String(state.goal);
 $$("#cardShowSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.show === state.cardShow));
 $$("#cardTestSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.test === state.cardTest));
+syncCardSetup();
 $("#autoSpeak").checked = state.autoSpeak;
 syncUiLang();
 setLearnLang(state.lang);
