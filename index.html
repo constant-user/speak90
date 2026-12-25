@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>语ع — китайский + арабский + английский</title>
 <meta name="theme-color" content="#0f1419">
-<meta name="description" content="Курс разговорной речи: упрощённый китайский (简体), арабская фусха (الفصحى) и английский. Юниты как в SuperChinese, аудио-прогноз как в Pimsleur, пары предложений как в Glossika, 5 тренажёров как в Rocket, словарь и SRS как в Pleco.">
+<meta name="description" content="语ع speak90 — курс разговорной речи: китайский (简体), арабский (فصحى) и английский. 12 юнитов, уроки из 5 этапов, аудио, карточки повторения, тренажёры речи и словарь. Работает офлайн.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -52,22 +52,23 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.8 13.2a8.3 8.3 0 1 1-1.9-6.4l2.6 2.7"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 3.6 9A13.5 13.5 0 0 1 12 21a13.5 13.5 0 0 1-3.6-9A13.5 13.5 0 0 1 12 3Z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10.1 3.1V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></symbol>
 </svg>
 
 <header class="topbar">
   <div class="brand">
     <span class="brand-logo">語ع</span>
     <div>
-      <div class="brand-title">语ع · китайский + арабский + английский</div>
-      <div class="brand-sub">简体 · فصحى · English — курс разговорной речи</div>
+      <div class="brand-title">语ع speak90</div>
+      <div class="brand-sub">简体 · فصحى · English</div>
     </div>
   </div>
   <div class="topbar-right">
-    <button class="lang-btn" id="uiLangBtn" title="Язык интерфейса"><svg class="ic"><use href="#i-globe"/></svg><span>中文</span></button>
     <div class="chip streak" id="streakBadge"><svg class="ic"><use href="#i-flame"/></svg><span>0</span></div>
     <div class="chip xp" id="xpChip"><svg class="ic"><use href="#i-star"/></svg><span>0 XP</span></div>
     <div class="progress-mini"><div class="progress-mini-fill" id="miniFill"></div></div>
     <button class="install-btn" id="installBtn" hidden><svg class="ic"><use href="#i-download"/></svg>Установить</button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Настройки" title="Настройки"><svg class="ic"><use href="#i-settings"/></svg></button>
   </div>
 </header>
 
@@ -85,9 +86,12 @@
 <section class="panel active" id="panel-home">
   <div class="today-hero card">
     <div class="th-left">
-      <div class="eyebrow">Сегодня</div>
-      <div class="th-day" id="hGreet">Привет!</div>
-      <div class="th-theme" id="hNext">Продолжайте курс — и здесь появится следующий шаг</div>
+      <div class="eyebrow">Сегодня · <span id="hGreet">Доброе утро!</span></div>
+      <div class="th-next" id="hNext">Подбираем следующий шаг…</div>
+      <div class="continue-info" id="continueInfo"></div>
+      <div class="hero-actions">
+        <button class="btn primary btn-lg" id="continueBtn"><svg class="ic"><use href="#i-play"/></svg>Продолжить</button>
+      </div>
     </div>
     <div class="th-right">
       <div class="th-streak" id="hStreak"><svg class="ic"><use href="#i-flame"/></svg> 0</div>
@@ -95,21 +99,25 @@
     </div>
   </div>
 
+  <div class="card learn-lang-card">
+    <div class="learn-lang-top">
+      <span class="settings-label">Язык обучения</span>
+      <span class="muted" id="learnLangMeta"></span>
+    </div>
+    <div class="seg" id="learnLangSeg">
+      <button class="seg-btn active" data-lang="zh"><span class="lang-dot zh"></span> Китайский 简体</button>
+      <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский فصحى</button>
+      <button class="seg-btn" data-lang="en"><span class="lang-dot en"></span> Английский</button>
+    </div>
+  </div>
+
   <div class="today-grid">
     <div class="mini-stat"><b id="hXp">0/100</b><span>XP сегодня</span></div>
-    <div class="mini-stat zh"><b id="hZhUnits">0/12</b><span>юнитов кит.</span></div>
-    <div class="mini-stat ar"><b id="hArUnits">0/12</b><span>юнитов араб.</span></div>
-    <div class="mini-stat en"><b id="hEnUnits">0/12</b><span>юнитов англ.</span></div>
+    <div class="mini-stat"><b id="hUnits">0/12</b><span id="hUnitsLabel">юнитов кит.</span></div>
     <div class="mini-stat"><b id="hDue">0</b><span>повторений сегодня</span></div>
   </div>
 
-  <div class="card continue-card" id="continueCard">
-    <h3><svg class="ic"><use href="#i-play"/></svg>Продолжить</h3>
-    <div class="continue-info" id="continueInfo">Загрузка…</div>
-    <button class="btn primary" id="continueBtn">Открыть урок</button>
-  </div>
-
-  <div class="card">
+  <div class="card roadmap-card">
     <h3><svg class="ic"><use href="#i-target"/></svg>Путь к разговорному уровню</h3>
     <ol class="roadmap" id="roadmap">
       <li class="road-step" data-goto="course">
@@ -124,7 +132,7 @@
         <span class="road-n">2</span>
         <div class="road-main">
           <b>Закрепи на слух</b>
-          <span>Аудио: прогноз по Pimsleur, пары предложений и тренировка — фразы должны звучать сами.</span>
+          <span>Аудио-тренировки: слушайте, повторяйте вслух и доводите фразы до автоматизма.</span>
         </div>
         <span class="road-badge"></span>
       </li>
@@ -140,63 +148,12 @@
         <span class="road-n">4</span>
         <div class="road-main">
           <b>Скажи вслух</b>
-          <span>Hear it! Say it!, роль-плей и монологи — финальный шаг к разговорной речи.</span>
+          <span>Произношение, роль-плей и монологи — финальный шаг к разговорной речи.</span>
         </div>
         <span class="road-badge"></span>
       </li>
     </ol>
     <p class="muted">Разговорный уровень даёт регулярность: один юнит в день и 10 минут повторения.</p>
-  </div>
-
-  <div class="card">
-    <h3><svg class="ic"><use href="#i-globe"/></svg>Настройки</h3>
-    <div class="settings-row">
-      <span class="settings-label">Язык интерфейса</span>
-      <div class="seg" id="uiLangSeg">
-        <button class="seg-btn active" data-ualang="ru">Русский</button>
-        <button class="seg-btn" data-ualang="zh">中文</button>
-        <button class="seg-btn" data-ualang="en">English</button>
-      </div>
-    </div>
-    <p class="muted">Учебные материалы (переводы слов, грамматика, глоссы диалогов) остаются на русском — меняется только интерфейс.</p>
-
-    <div class="settings-row">
-      <span class="settings-label">Скорость речи</span>
-      <select id="rateSel">
-        <option value="0.75">Медленно</option>
-        <option value="0.9" selected>Нормально</option>
-        <option value="1.05">Быстро</option>
-      </select>
-    </div>
-
-    <div class="settings-row">
-      <span class="settings-label">Дневная цель</span>
-      <div class="goal-row">
-        <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
-        <select id="goalSel">
-          <option value="50">50 XP — лёгкий день</option>
-          <option value="100" selected>100 XP — норма</option>
-          <option value="200">200 XP — интенсив</option>
-          <option value="300">300 XP — марафон</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="today-actions">
-      <button class="btn" id="ttsTest"><svg class="ic"><use href="#i-volume"/></svg>Проверить звук</button>
-      <span class="muted" id="ttsHint"></span>
-    </div>
-
-    <h4 class="settings-sub"><svg class="ic ic-sm"><use href="#i-database"/></svg>Данные на устройстве</h4>
-    <p class="muted">Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage),
-      записи голоса — в IndexedDB. Скачайте копию — и перенесите курс на другое устройство.</p>
-    <div class="today-actions">
-      <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg>Скачать копию</button>
-      <button class="btn" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>Загрузить копию</button>
-      <button class="btn ghost" id="resetProgress"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Сброс</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-      <span class="muted" id="importMsg"></span>
-    </div>
   </div>
 </section>
 
@@ -240,7 +197,7 @@
       <button class="seg-btn" data-lang="en"><span class="lang-dot en"></span> Английский</button>
     </div>
     <div class="seg wide" id="audioModeSeg">
-      <button class="seg-btn active" data-mode="pimsleur"><svg class="ic ic-sm"><use href="#i-headphones"/></svg> Прогноз</button>
+      <button class="seg-btn active" data-mode="pimsleur"><svg class="ic ic-sm"><use href="#i-headphones"/></svg> Интервалы</button>
       <button class="seg-btn" data-mode="explore"><svg class="ic ic-sm"><use href="#i-layers"/></svg> Пары</button>
       <button class="seg-btn" data-mode="train"><svg class="ic ic-sm"><use href="#i-rotate"/></svg> Тренировка</button>
     </div>
@@ -259,13 +216,13 @@
       <button class="seg-btn" data-lang="ar"><span class="lang-dot ar"></span> Арабский</button>
       <button class="seg-btn" data-lang="en"><span class="lang-dot en"></span> Английский</button>
     </div>
-    <div class="seg" id="cardShowSeg" title="Что показывать спереди (как в Pleco)">
+    <div class="seg" id="cardShowSeg" title="Что показывать на карточке">
       <button class="seg-btn active" data-show="w">Слово</button>
       <button class="seg-btn" data-show="wp">Слово+пиньинь</button>
       <button class="seg-btn" data-show="p">Пиньинь</button>
       <button class="seg-btn" data-show="pa">Пиньинь+аудио</button>
     </div>
-    <div class="seg" id="cardTestSeg" title="Тип теста (как в Pleco)">
+    <div class="seg" id="cardTestSeg" title="Тип проверки">
       <button class="seg-btn active" data-test="self">Самооценка</button>
       <button class="seg-btn" data-test="mc">Выбор</button>
       <button class="seg-btn" data-test="input">Ввод</button>
@@ -311,7 +268,7 @@
       <button class="seg-btn" data-lang="en"><span class="lang-dot en"></span> Английский</button>
     </div>
     <div class="seg wide" id="speakModeSeg">
-      <button class="seg-btn active" data-mode="hear"><svg class="ic ic-sm"><use href="#i-volume"/></svg> Hear it! Say it!</button>
+      <button class="seg-btn active" data-mode="hear"><svg class="ic ic-sm"><use href="#i-volume"/></svg> Слушай и говори</button>
       <button class="seg-btn" data-mode="role"><svg class="ic ic-sm"><use href="#i-message"/></svg> Роль-плей</button>
       <button class="seg-btn" data-mode="mono"><svg class="ic ic-sm"><use href="#i-mic"/></svg> Монологи</button>
     </div>
@@ -360,15 +317,173 @@
     <span class="word-count" id="wordCount"></span>
   </div>
   <div class="cards-note">
-    Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» (как в Pleco: один тап из словаря — и слово в повторении).
+    Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» — один тап, и слово уже в повторении.
     Ядро: <b>HSK 1–3</b> для китайского (2652 слова), <b>1728 частотных слов MSA</b> для арабского. Для английского — <b>Oxford 3000</b> (776 слов).
   </div>
   <div class="words-grid" id="wordsGrid"></div>
 </section>
 </main>
 
+<div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-label="Настройки">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <h3><svg class="ic"><use href="#i-settings"/></svg>Настройки</h3>
+      <button class="icon-btn" id="settingsClose" aria-label="Закрыть" title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="settings-row">
+          <span class="settings-label"><svg class="ic ic-sm"><use href="#i-globe"/></svg>Язык интерфейса</span>
+          <div class="seg" id="uiLangSeg">
+            <button class="seg-btn active" data-ualang="ru">Русский</button>
+            <button class="seg-btn" data-ualang="zh">中文</button>
+            <button class="seg-btn" data-ualang="en">English</button>
+          </div>
+        </div>
+        <p class="muted">Учебные материалы (переводы слов, грамматика, глоссы диалогов) остаются на русском — меняется только интерфейс.</p>
+      </div>
+
+      <div class="modal-section">
+        <div class="settings-row">
+          <span class="settings-label"><svg class="ic ic-sm"><use href="#i-target"/></svg>Дневная цель</span>
+          <select id="goalSel">
+            <option value="50">50 XP — лёгкий день</option>
+            <option value="100" selected>100 XP — норма</option>
+            <option value="200">200 XP — интенсив</option>
+            <option value="300">300 XP — марафон</option>
+          </select>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
+      </div>
+
+      <div class="modal-section">
+        <div class="settings-row">
+          <span class="settings-label"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Скорость речи</span>
+          <select id="rateSel">
+            <option value="0.75">Медленно</option>
+            <option value="0.9" selected>Нормально</option>
+            <option value="1.05">Быстро</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="settings-row">
+          <span class="settings-label"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Звук</span>
+          <button class="btn" id="ttsTest"><svg class="ic"><use href="#i-volume"/></svg>Проверить звук</button>
+        </div>
+        <span class="muted" id="ttsHint"></span>
+      </div>
+
+      <div class="modal-section">
+        <h4 class="settings-sub"><svg class="ic ic-sm"><use href="#i-database"/></svg>Данные на устройстве</h4>
+        <p class="muted">Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage),
+          записи голоса — в IndexedDB. Скачайте копию — и перенесите курс на другое устройство.</p>
+        <div class="today-actions">
+          <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg>Скачать копию</button>
+          <button class="btn" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>Загрузить копию</button>
+          <button class="btn ghost" id="resetProgress"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Сброс</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <span class="muted" id="importMsg"></span>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h4 class="settings-sub"><svg class="ic ic-sm"><use href="#i-book"/></svg>О курсе</h4>
+        <div class="today-actions">
+          <button class="btn" id="onboardReplayBtn"><svg class="ic"><use href="#i-play"/></svg>Как устроен курс</button>
+        </div>
+        <p class="muted">语ع speak90 · офлайн-курс · данные не покидают устройство</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal onboard" id="onboard" hidden role="dialog" aria-modal="true" aria-label="Знакомство">
+  <div class="ob-card">
+    <div class="ob-top">
+      <button class="icon-btn" id="obBack" aria-label="Назад" title="Назад" hidden><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+      <div class="ob-dots" id="obDots" aria-hidden="true">
+        <span class="ob-dot active"></span><span class="ob-dot"></span><span class="ob-dot"></span><span class="ob-dot"></span>
+      </div>
+      <button class="icon-btn" id="obSkip" aria-label="Закрыть" title="Закрыть" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="ob-step" data-step="0">
+      <div class="ob-hero">
+        <div class="ob-mark">語ع</div>
+        <div class="eyebrow">语ع speak90</div>
+        <h2>Заговорите на новом языке</h2>
+        <p class="muted">Короткие уроки по 5 этапов — от первых фраз до свободного разговора. Без скучной теории: слушаете, повторяете и говорите с первого урока.</p>
+      </div>
+      <div class="ob-feats">
+        <div class="ob-feat"><svg class="ic"><use href="#i-book"/></svg><div><b>12 юнитов</b><span>жизненные ситуации: знакомство, город, еда, здоровье, работа</span></div></div>
+        <div class="ob-feat"><svg class="ic"><use href="#i-volume"/></svg><div><b>Аудио и произношение</b><span>фразы звучат сами, речь можно записать и сравнить</span></div></div>
+        <div class="ob-feat"><svg class="ic"><use href="#i-layers"/></svg><div><b>Умное повторение</b><span>карточки SRS возвращают слова ровно тогда, когда вы их забываете</span></div></div>
+      </div>
+      <div class="ob-foot">
+        <button class="btn primary btn-lg" id="obStart">Настроить обучение</button>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="1" hidden>
+      <h2>Что будем учить?</h2>
+      <p class="muted">Язык можно сменить в любой момент — прогресс по каждому языку хранится отдельно.</p>
+      <div class="ob-langs">
+        <button class="ob-lang" data-oblang="zh"><span class="lang-dot zh"></span><b>Китайский</b><i>简体中文</i><em>HSK 1–3 · 2652 слова</em></button>
+        <button class="ob-lang" data-oblang="ar"><span class="lang-dot ar"></span><b>Арабский</b><i>العربية الفصحى</i><em>1728 частотных слов</em></button>
+        <button class="ob-lang" data-oblang="en"><span class="lang-dot en"></span><b>Английский</b><i>English</i><em>Oxford 3000 · 776 слов</em></button>
+      </div>
+      <div class="ob-ui-lang">
+        <span class="settings-label"><svg class="ic ic-sm"><use href="#i-globe"/></svg>Язык интерфейса</span>
+        <div class="seg" id="obUiLangSeg">
+          <button class="seg-btn active" data-ualang="ru">Русский</button>
+          <button class="seg-btn" data-ualang="zh">中文</button>
+          <button class="seg-btn" data-ualang="en">English</button>
+        </div>
+      </div>
+      <div class="ob-foot">
+        <button class="btn ghost" id="obPrev2"><svg class="ic ic-sm"><use href="#i-arrow-left"/></svg>Назад</button>
+        <button class="btn primary btn-lg" id="obNext2">Далее<svg class="ic ic-sm"><use href="#i-arrow-right"/></svg></button>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="2" hidden>
+      <h2>Цель на день</h2>
+      <p class="muted">Регулярность важнее длинных рывков — выбирайте то, что сможете делать каждый день.</p>
+      <div class="ob-goals">
+        <button class="ob-goal" data-obgoal="50"><b>50 XP</b><span>5 минут в день</span><em>Лёгкий старт</em></button>
+        <button class="ob-goal" data-obgoal="100"><b>100 XP</b><span>10 минут в день</span><em>Каждый день</em></button>
+        <button class="ob-goal" data-obgoal="200"><b>200 XP</b><span>20 минут в день</span><em>Интенсив</em></button>
+      </div>
+      <div class="ob-foot">
+        <button class="btn ghost" id="obPrev3"><svg class="ic ic-sm"><use href="#i-arrow-left"/></svg>Назад</button>
+        <button class="btn primary btn-lg" id="obNext3">Далее<svg class="ic ic-sm"><use href="#i-arrow-right"/></svg></button>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="3" hidden>
+      <h2>Как устроен урок</h2>
+      <p class="muted">Один юнит — одна жизненная ситуация и 5 этапов. Этап закрывается, когда вы отвечаете верно на ≥80%.</p>
+      <div class="ob-stages">
+        <div class="ob-stage"><svg class="ic"><use href="#i-book"/></svg><b>Слова</b></div>
+        <div class="ob-stage"><svg class="ic"><use href="#i-pencil"/></svg><b>Грамматика</b></div>
+        <div class="ob-stage"><svg class="ic"><use href="#i-message"/></svg><b>Диалог</b></div>
+        <div class="ob-stage"><svg class="ic"><use href="#i-clipboard"/></svg><b>Тест</b></div>
+        <div class="ob-stage"><svg class="ic"><use href="#i-mic"/></svg><b>Речь</b></div>
+      </div>
+      <div class="ob-tip"><svg class="ic"><use href="#i-flame"/></svg><span>Занимайтесь по 10 минут в день — серия дней и XP в шапке покажут прогресс.</span></div>
+      <div class="ob-foot">
+        <button class="btn" id="obFinishHome">На главную</button>
+        <button class="btn primary btn-lg" id="obFinishLesson"><svg class="ic"><use href="#i-play"/></svg>Начать первый урок</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer class="footer">
-  Прогресс хранится локально. Курс построен на методиках Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco.
+  语ع speak90 · разговорный курс · работает офлайн, прогресс хранится только на вашем устройстве
 </footer>
 
 <script src="data.js"></script>

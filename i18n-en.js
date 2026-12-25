@@ -37,14 +37,14 @@
     "Слова → Грамматика → Диалог → Тест → Речь. 12 юнитов по жизненным ситуациям: от «Знакомства» до «Свободного разговора».":
       "Words → Grammar → Dialogue → Quiz → Speech. 12 units by real-life situations: from “Meeting people” to “Free conversation”.",
     "Закрепи на слух": "Reinforce by ear",
-    "Аудио: прогноз по Pimsleur, пары предложений и тренировка — фразы должны звучать сами.":
-      "Audio: Pimsleur-style forecast, sentence pairs and training — phrases should sound on their own.",
+    "Аудио-тренировки: слушайте, повторяйте вслух и доводите фразы до автоматизма.":
+      "Audio drills: listen, repeat aloud and make the phrases automatic.",
     "Повтори слова по расписанию": "Review words on schedule",
     "Карточки SRS: интервальное повторение, чтобы выученное не забывалось.":
       "SRS cards: spaced repetition so what you learn is not forgotten.",
     "Скажи вслух": "Say it aloud",
-    "Hear it! Say it!, роль-плей и монологи — финальный шаг к разговорной речи.":
-      "Hear it! Say it!, role-play and monologues — the final step to conversational speech.",
+    "Произношение, роль-плей и монологи — финальный шаг к разговорной речи.":
+      "Pronunciation, role-play and monologues — the final step to conversational speech.",
     "Разговорный уровень даёт регулярность: один юнит в день и 10 минут повторения.":
       "Conversational level comes from regularity: one unit a day and 10 minutes of review.",
     "Скорость речи": "Speech rate",
@@ -156,8 +156,8 @@
     "Тап по строке — показать перевод. Сначала прослушайте целиком, потом — проверка на понимание.":
       "Tap a line to show the translation. First listen to the whole thing, then take the comprehension check.",
     "Выберите верную реплику / перевод. Нужно ≥80%.": "Choose the correct line / translation. ≥80% required.",
-    "Нужно ≥80% верных ответов, чтобы закрыть этап (правило Pimsleur).":
-      "At least 80% correct answers are needed to complete the stage (Pimsleur rule).",
+    "Нужно ≥80% верных ответов, чтобы закрыть этап.":
+      "At least 80% correct answers are needed to complete the stage.",
     "Чтобы закрыть этап, нужно": "To complete the stage you need",
     "Материал повторён — попробуйте ещё раз.": "Material reviewed — try again.",
     "Повторить проверку": "Retry the check",
@@ -196,7 +196,7 @@
     "Проверка пройдена": "Check passed",
 
     /* ---------- аудио ---------- */
-    "Прогноз": "Forecast",
+    "Интервалы": "Intervals",
     "Пары": "Pairs",
     "Тренировка": "Training",
     "авто-озвучка": "auto-voice",
@@ -272,6 +272,7 @@
 
     /* ---------- речь ---------- */
     "Тренажёр речи": "Speech trainer",
+    "Слушай и говори": "Listen & say",
     "Роль-плей": "Role-play",
     "Монологи": "Monologues",
     "Монолог": "Monologue",
@@ -328,17 +329,17 @@
     "Все темы": "All themes",
     "только неизученные": "only unlearned",
     "изучено": "learned",
-    "Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» (как в Pleco: один тап из словаря — и слово в повторении). Ядро:":
-      "Tap a word for actions: audio, “learned”, “add to SRS deck” (like Pleco: one tap from the dictionary puts the word into review). Core:",
+    "Тап по слову — карточка с действиями: озвучка, «выучено», «в колоду SRS» — один тап, и слово уже в повторении. Ядро:":
+      "Tap a word for actions: audio, “learned”, “add to SRS deck” — one tap and the word is in review. Core:",
     "для китайского (2652 слова),": "for Chinese (2652 words),",
     "1728 частотных слов MSA": "1728 frequency words of MSA",
     "для арабского.": "for Arabic.",
     "Для английского —": "For English —",
     "(776 слов).": "(776 words).",
-    "Прогресс хранится локально. Курс построен на методиках Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco.":
-      "Progress is stored locally. The course is built on Pimsleur · Busuu · Glossika · Rocket · HelloChinese · SuperChinese · Pleco methods.",
-    "Что показывать спереди (как в Pleco)": "What to show on the front (like Pleco)",
-    "Тип теста (как в Pleco)": "Quiz type (like Pleco)",
+    "语ع speak90 · разговорный курс · работает офлайн, прогресс хранится только на вашем устройстве":
+      "语ع speak90 · conversational course · works offline, progress stays only on your device",
+    "Что показывать на карточке": "What to show on the card",
+    "Тип проверки": "Quiz type",
     "Поиск: слово, пиньинь, перевод…": "Search: word, pinyin, translation…",
     "местоимения": "pronouns",
     "вопросы": "questions",
@@ -453,8 +454,8 @@
     "В словаре:": "In the dictionary:",
     "ждут повторения:": "waiting for review:",
     "новых:": "new:",
-    "Hear it! Say it! (Rocket): слышите фразу → говорите → показ → проверка распознаванием.":
-      "Hear it! Say it! (Rocket): hear the phrase → say it → reveal → recognition check.",
+    "Слушайте фразу → повторите вслух → сверьтесь с показом → проверьте распознаванием речи.":
+      "Listen to the phrase → repeat aloud → reveal and compare → check with speech recognition.",
     "в колоде": "in deck",
     "слов": "words",
     "В колоде": "In deck",
@@ -483,14 +484,14 @@
     "дней": "days",
     "часов": "hours",
     "минут": "minutes",
-    "Метод Pimsleur: русская фраза → пауза — произнесите вслух → показ ответа → повтор через растущие интервалы внутри сессии.":
-      "Pimsleur method: Russian phrase → pause — say it aloud → reveal the answer → repeat at growing intervals within the session.",
-    "Метод Glossika (Explore): слушайте пары «русский → цельной» для распознавания. Тап — озвучка.":
-      "Glossika method (Explore): listen to “Russian → target” pairs for recognition. Tap for audio.",
-    "Метод Glossika (Train): 5 фраз × 5 повторов — вспоминайте до показа; 5-й повтор — диктовка на слух.":
-      "Glossika method (Train): 5 phrases × 5 reps — recall before the reveal; the 5th rep is listening dictation.",
-    "Роль-плей (Rocket): выберите юнит, слушайте реплики и записывайте свои.":
-      "Role-play (Rocket): pick a unit, listen to the lines and record your own.",
+    "Интервальное повторение: русская фраза → пауза — произнесите вслух → показ ответа → повтор через растущие интервалы внутри сессии.":
+      "Spaced repetition: Russian phrase → pause — say it aloud → reveal the answer → repeat at growing intervals within the session.",
+    "Слушайте пары «русский → целевой» для распознавания на слух. Тап — озвучка.":
+      "Listen to “Russian → target” pairs to train listening recognition. Tap for audio.",
+    "5 фраз × 5 повторов — вспоминайте до показа; 5-й повтор — диктовка на слух.":
+      "5 phrases × 5 reps — recall before the reveal; the 5th rep is listening dictation.",
+    "Выберите юнит, слушайте реплики и записывайте свои.":
+      "Pick a unit, listen to the lines and record your own.",
     "Монологи: говорите по заданию и записывайте в диктофон ниже.":
       "Monologues: speak to the task and record in the voice recorder below.",
     "Отлично! Этап «Тест» закрыт.": "Great! The Quiz stage is complete.",
@@ -502,6 +503,54 @@
     "✗ Снять ✓": "✗ Uncheck ✓",
     "через": "in",
     "д": "d",
+
+    /* ---------- v4: main, learning language, settings, onboarding ---------- */
+    "Язык обучения": "Learning language",
+    "Начать первый урок": "Start the first lesson",
+    "Продолжить урок": "Continue lesson",
+    "Закрепить в аудио": "Reinforce in Audio",
+    "Курс пройден!": "Course completed!",
+    "Закрепляйте речь в аудио, карточках и разговорных тренажёрах — или переключите язык обучения.":
+      "Reinforce your speech in Audio, Cards and speaking drills — or switch the learning language.",
+    "О курсе": "About the course",
+    "Как устроен курс": "How the course works",
+    "Звук": "Sound",
+    "语ع speak90 · офлайн-курс · данные не покидают устройство":
+      "语ع speak90 · offline course · data never leaves your device",
+    "Заговорите на новом языке": "Speak a new language",
+    "Короткие уроки по 5 этапов — от первых фраз до свободного разговора. Без скучной теории: слушаете, повторяете и говорите с первого урока.":
+      "Short 5-stage lessons — from your first phrases to free conversation. No boring theory: you listen, repeat and speak from the very first lesson.",
+    "12 юнитов": "12 units",
+    "жизненные ситуации: знакомство, город, еда, здоровье, работа":
+      "real-life situations: meeting people, city, food, health, work",
+    "Аудио и произношение": "Audio and pronunciation",
+    "фразы звучат сами, речь можно записать и сравнить":
+      "phrases play by themselves, record your speech and compare",
+    "Умное повторение": "Smart review",
+    "карточки SRS возвращают слова ровно тогда, когда вы их забываете":
+      "SRS cards bring words back right when you are about to forget them",
+    "Настроить обучение": "Set up my course",
+    "Что будем учить?": "What would you like to learn?",
+    "Язык можно сменить в любой момент — прогресс по каждому языку хранится отдельно.":
+      "You can switch any time — progress is tracked separately for each language.",
+    "HSK 1–3 · 2652 слова": "HSK 1–3 · 2652 words",
+    "1728 частотных слов": "1728 frequency words",
+    "Oxford 3000 · 776 слов": "Oxford 3000 · 776 words",
+    "Цель на день": "Daily goal",
+    "Регулярность важнее длинных рывков — выбирайте то, что сможете делать каждый день.":
+      "Consistency beats cramming — pick something you can do every day.",
+    "5 минут в день": "5 minutes a day",
+    "10 минут в день": "10 minutes a day",
+    "20 минут в день": "20 minutes a day",
+    "Лёгкий старт": "Easy start",
+    "Каждый день": "Every day",
+    "Интенсив": "Intensive",
+    "Как устроен урок": "How a lesson works",
+    "Один юнит — одна жизненная ситуация и 5 этапов. Этап закрывается, когда вы отвечаете верно на ≥80%.":
+      "One unit is one real-life situation with 5 stages. A stage completes when you answer at least 80% correctly.",
+    "Занимайтесь по 10 минут в день — серия дней и XP в шапке покажут прогресс.":
+      "Practice 10 minutes a day — your streak and XP in the header show your progress.",
+    "На главную": "Go to home",
   };
   if (typeof window.__i18nAdd === "function") window.__i18nAdd("en", DICT_EN);
   else window.__pendingEnDict = DICT_EN;

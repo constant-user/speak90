@@ -790,3 +790,252 @@ body{
   .settings-row .seg{width:100%}
   .settings-row select{width:100%;max-width:none}
 }
+
+/* ============================================================
+   DESIGN PASS v4: коммерческая полировка
+   главная-герой, единый язык обучения, настройки-модалка,
+   онбординг первого запуска
+   ============================================================ */
+body.modal-open{overflow:hidden}
+#toast{z-index:300}
+
+/* --- icon button --- */
+.icon-btn{
+  width:38px;height:38px;flex:none;display:inline-grid;place-items:center;
+  border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2);
+  color:var(--text-2);cursor:pointer;padding:0;transition:.15s;
+}
+.icon-btn:hover{color:var(--text);background:var(--surface-3)}
+.icon-btn:active{transform:scale(.96)}
+.icon-btn .ic{width:18px;height:18px}
+
+/* --- главная: герой со следующим шагом --- */
+.today-hero{align-items:stretch;gap:20px}
+.th-left{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.today-hero .eyebrow{margin-bottom:8px}
+.th-next{font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.22;color:var(--text);text-wrap:balance}
+.continue-info{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
+.hero-goal{font-size:14px;color:var(--text-2);line-height:1.5}
+.cont-stage{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--accent-text);font-weight:500}
+.cont-stage .ic{color:var(--accent-text)}
+.hero-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn-lg{padding:12px 20px;font-size:15px;min-height:46px;border-radius:12px}
+.btn.primary{box-shadow:0 10px 24px -14px rgba(99,102,241,.95)}
+.btn.primary:hover{box-shadow:0 12px 26px -12px rgba(99,102,241,.9)}
+.today-hero .th-right{flex-direction:column;justify-content:center;gap:2px;padding:16px 20px;min-width:118px;align-self:center}
+.today-hero .th-right .th-streak{display:inline-flex;align-items:center;gap:6px;font-size:26px}
+
+/* --- единый язык обучения --- */
+.learn-lang-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;
+  padding:14px 18px;margin-bottom:14px;
+}
+.learn-lang-top{display:flex;flex-direction:column;gap:2px;min-width:140px}
+.learn-lang-card .settings-label{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);
+}
+.learn-lang-card #learnLangSeg{flex:1;min-width:280px;max-width:560px}
+.lang-dot{vertical-align:0}
+
+/* --- статистика: 3 плитки --- */
+.today-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.mini-stat{padding:15px 18px}
+.mini-stat b{font-size:24px}
+.mini-stat span{display:block}
+
+/* --- модальные окна --- */
+.modal{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop{
+  position:absolute;inset:0;background:rgba(5,6,10,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.modal-card{
+  position:relative;z-index:1;width:min(600px,100%);max-height:min(92vh,880px);
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--border-2);border-radius:22px;
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.8);
+  animation:modalIn .22s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:18px 22px 14px;border-bottom:1px solid var(--border);
+}
+.modal-head h3{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:650;margin:0}
+.modal-head h3 .ic{color:var(--accent-text)}
+.modal-body{padding:16px 22px 22px;overflow-y:auto;overscroll-behavior:contain}
+.modal-section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.modal-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.modal .settings-sub{margin:0 0 8px;padding-top:0;border-top:none}
+.modal .settings-row{flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}
+.modal .settings-row select{width:auto;min-width:150px;max-width:220px}
+.modal #uiLangSeg{width:100%;max-width:none}
+.modal #uiLangSeg .seg-btn{flex:1}
+.modal .progress-bar{margin-top:2px}
+.modal-section p.muted{font-size:13.5px;line-height:1.5;margin-bottom:10px}
+.modal-section p.muted:last-child{margin-bottom:0}
+.modal-section .today-actions + p.muted{margin-top:10px}
+.modal-section .today-actions{margin-top:4px}
+.modal-section .settings-label{display:inline-flex;align-items:center;gap:7px}
+.modal-section .settings-label .ic{color:var(--text-3)}
+#ttsHint{display:inline-block;margin-top:8px}
+#ttsHint:empty{display:none}
+
+/* --- онбординг --- */
+.modal.onboard{
+  align-items:center;justify-content:center;overflow-y:auto;padding:16px;
+  background:rgba(5,6,10,.86);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.ob-card{
+  position:relative;width:min(640px,100%);
+  max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+  overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface) 240px);
+  border:1px solid var(--border-2);border-radius:24px;padding:18px 26px 26px;
+  box-shadow:0 34px 90px -30px rgba(0,0,0,.9);
+  animation:modalIn .28s cubic-bezier(.2,.8,.2,1);
+}
+.ob-top{display:flex;align-items:center;gap:8px;margin-bottom:14px;min-height:36px}
+.ob-dots{margin:0 auto;display:flex;align-items:center;gap:6px}
+.ob-dot{width:7px;height:7px;border-radius:99px;background:var(--surface-4);transition:.25s}
+.ob-dot.active{width:22px;background:var(--accent)}
+.ob-top .icon-btn{width:36px;height:36px;border-radius:11px}
+.ob-step h2{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin-bottom:8px}
+.ob-step > p.muted{font-size:14.5px;line-height:1.55;margin-bottom:16px}
+.ob-hero{text-align:center;margin-bottom:18px}
+.ob-hero .eyebrow{margin:10px 0 6px}
+.ob-hero h2{font-size:28px}
+.ob-hero .muted{font-size:15px;line-height:1.55;max-width:530px;margin:0 auto}
+.ob-mark{
+  width:64px;height:64px;border-radius:18px;margin:0 auto;
+  display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;
+  background:linear-gradient(140deg,#f97316,#ef4444 55%,#10b981);
+  box-shadow:0 14px 34px -14px rgba(249,115,22,.6);
+}
+.ob-feats{display:flex;flex-direction:column;gap:10px}
+.ob-feat{
+  display:flex;align-items:flex-start;gap:13px;padding:12px 14px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--border);
+}
+.ob-feat .ic{width:22px;height:22px;color:var(--accent-text);margin-top:1px}
+.ob-feat b{display:block;font-size:14.5px;font-weight:600}
+.ob-feat span{display:block;font-size:13px;color:var(--text-2);line-height:1.45}
+.ob-foot{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.ob-foot .btn-lg{flex:1;min-width:160px}
+.ob-foot .btn.ghost{flex:none}
+.ob-langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ob-lang{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
+  padding:14px 14px 12px;border-radius:14px;background:var(--surface-2);
+  border:1.5px solid var(--border);color:var(--text);cursor:pointer;font:inherit;transition:.16s;
+}
+.ob-lang:hover{border-color:var(--border-2);background:var(--surface-3)}
+.ob-lang .lang-dot{margin-bottom:6px;width:10px;height:10px}
+.ob-lang b{font-size:15.5px;font-weight:600}
+.ob-lang i{font-style:normal;font-size:12.5px;color:var(--text-2)}
+.ob-lang em{font-style:normal;font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.35}
+.ob-lang.selected,.ob-goal.selected{
+  border-color:var(--accent);
+  background:linear-gradient(160deg,rgba(99,102,241,.2),rgba(99,102,241,.05));
+  box-shadow:0 0 0 3px rgba(99,102,241,.14);
+}
+.ob-ui-lang{
+  display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--border);
+}
+.ob-ui-lang .settings-label{display:inline-flex;align-items:center;gap:7px}
+.ob-ui-lang .settings-label .ic{color:var(--text-3)}
+.ob-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ob-goal{
+  display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  padding:16px 10px 14px;border-radius:14px;background:var(--surface-2);
+  border:1.5px solid var(--border);color:var(--text);cursor:pointer;font:inherit;transition:.16s;
+}
+.ob-goal:hover{border-color:var(--border-2);background:var(--surface-3)}
+.ob-goal b{font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ob-goal span{font-size:13px;color:var(--text-2)}
+.ob-goal em{font-style:normal;font-size:12px;color:var(--text-3);margin-top:4px}
+.ob-goal.selected b{color:var(--accent-text)}
+.ob-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ob-stage{
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 4px;
+  border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:center;
+}
+.ob-stage .ic{width:21px;height:21px;color:var(--accent-text)}
+.ob-stage b{font-size:12px;font-weight:600;line-height:1.2}
+.ob-tip{
+  display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:12px 14px;
+  border-radius:12px;background:var(--gold-soft);border:1px solid rgba(238,192,106,.22);
+  font-size:13.5px;color:var(--text-2);line-height:1.45;
+}
+.ob-tip .ic{color:var(--gold);margin-top:2px}
+
+@media(max-width:760px){
+  .topbar{gap:8px;padding:10px 14px}
+  .topbar-right{gap:7px}
+  .topbar-right .chip{padding:5px 9px;font-size:12px;gap:5px}
+  .icon-btn{width:36px;height:36px;border-radius:11px}
+
+  .today-hero{flex-direction:column;align-items:stretch;gap:14px;padding:18px}
+  .th-next{font-size:21px}
+  .hero-actions{width:100%}
+  .hero-actions .btn{width:100%}
+  .today-hero .th-right{flex-direction:row;align-items:center;gap:8px;padding:9px 14px;min-width:0;align-self:flex-start}
+  .today-hero .th-right .th-streak{font-size:18px}
+  .learn-lang-card{padding:14px}
+  .learn-lang-top{flex-direction:row;align-items:baseline;justify-content:space-between;width:100%;gap:6px 10px;flex-wrap:wrap}
+  .learn-lang-card #learnLangSeg{min-width:0;width:100%;max-width:none}
+  .today-grid{gap:8px}
+  .mini-stat{padding:12px}
+  .mini-stat b{font-size:19px}
+  .mini-stat span{font-size:11.5px;line-height:1.3}
+
+  .modal{padding:0;align-items:flex-end}
+  .modal-card{
+    width:100%;max-height:92vh;max-height:92dvh;
+    border-radius:22px 22px 0 0;border-bottom:none;
+  }
+  .modal-head{padding:16px 18px 12px}
+  .modal-body{padding:14px 18px calc(20px + env(safe-area-inset-bottom,0px))}
+  .modal .settings-row{flex-direction:row;align-items:center}
+  .modal .settings-row select{width:auto;max-width:200px;min-width:150px}
+  .modal.onboard{padding:0;align-items:flex-end}
+  .ob-card{
+    width:100%;max-height:96vh;max-height:96dvh;
+    border-radius:22px 22px 0 0;border-bottom:none;
+    padding:14px 18px calc(20px + env(safe-area-inset-bottom,0px));
+  }
+  .ob-step h2{font-size:22px}
+  .ob-hero h2{font-size:25px}
+  .ob-mark{width:56px;height:56px;font-size:26px;border-radius:16px}
+  .ob-langs{grid-template-columns:1fr}
+  .ob-lang{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:11px 14px}
+  .ob-lang .lang-dot{margin-bottom:0}
+  .ob-lang b{font-size:15px}
+  .ob-lang i{margin-left:auto}
+  .ob-lang em{margin-top:0;width:100%;padding-left:19px}
+  .ob-ui-lang{flex-direction:column;align-items:stretch}
+  .ob-ui-lang .seg{width:100%}
+  .ob-goals{gap:8px}
+  .ob-goal{padding:14px 6px 12px}
+  .ob-goal b{font-size:18px}
+  .ob-goal span{font-size:11.5px}
+  .ob-goal em{font-size:11px}
+  .ob-stages{gap:5px}
+  .ob-stage{padding:10px 1px;gap:5px}
+  .ob-stage b{font-size:10.5px}
+  .ob-stage .ic{width:19px;height:19px}
+  .ob-foot .btn{flex:1;min-width:130px}
+  .ob-step[data-step="3"] .ob-foot{flex-wrap:nowrap;gap:8px}
+  .ob-step[data-step="3"] .ob-foot .btn{flex:1;min-width:0;white-space:nowrap;padding-left:10px;padding-right:10px;font-size:13.5px;gap:6px}
+  .ob-step[data-step="3"] .ob-foot .btn-lg{flex:1.55}
+  .modal .today-actions{gap:8px}
+  .modal .today-actions .btn{flex:0 1 auto;min-width:0;white-space:nowrap;padding:10px 12px;font-size:13.5px}
+}
+
+@media(max-width:380px){
+  .topbar-right .chip.xp{display:none}
+  .ob-goal em{display:none}
+}
