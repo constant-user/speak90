@@ -1,11 +1,13 @@
 const fs = require('fs');
-['app.js','data.js','units.js','i18n.js','sw.js','build-vocab.js'].forEach(f => {
+const extraUnits = fs.readdirSync('.').filter(f => /^units-extra-[a-z]+\.js$/.test(f)).sort();
+['app.js','data.js','units.js','i18n.js','i18n-en.js','sw.js','build-vocab.js', ...extraUnits].forEach(f => {
   try{ new Function(fs.readFileSync(f,'utf8')); console.log('OK syntax', f); }
   catch(e){ console.log('FAIL', f, e.message); process.exitCode = 1; }
 });
-// Юниты: полная валидация структуры
+// Юниты: полная валидация структуры (units.js + units-extra-*.js)
 const g = {};
-new Function('g', fs.readFileSync('units.js','utf8') + ';g.UNITS=UNITS;')(g);
+const unitFiles = ['units.js', ...fs.readdirSync('.').filter(f => /^units-extra-[a-z]+\.js$/.test(f)).sort()];
+new Function('g', unitFiles.map(f => fs.readFileSync(f, 'utf8')).join('\n') + ';g.UNITS=UNITS;')(g);
 const d = {};
 new Function('d', fs.readFileSync('data.js','utf8') + '\n' +
   (fs.existsSync('vocab.js') ? fs.readFileSync('vocab.js','utf8') : '') +
@@ -25,7 +27,7 @@ for(const lang of ['zh','ar','en']){
   const dict = lang === 'zh' ? d.ZH : lang === 'ar' ? d.AR : d.EN;
   if(!dict || !dict.length || !g.UNITS[lang]) { fail('no dict/units', lang); continue; }
   const set = new Set(dict.map(w => w.w));
-  if(g.UNITS[lang].length !== 8) fail('units count', lang, g.UNITS[lang].length);
+  if(g.UNITS[lang].length < 8) fail('units count', lang, g.UNITS[lang].length);
   g.UNITS[lang].forEach((u, i) => {
     if(u.id == null || u.id === '') fail('no id', lang, i);
     if(u.n !== i + 1) fail('bad numbering', lang, u.id, 'n=' + u.n);
@@ -120,6 +122,25 @@ else{
     }
   }
 }
+// i18n-en: английский словарь — те же ключи, что в DICT, значения без кириллицы
+if(fs.existsSync('i18n-en.js') && dm){
+  const enSrc = fs.readFileSync('i18n-en.js', 'utf8');
+  const dme = enSrc.match(/const DICT_EN = \{([\s\S]*?)\n  \};/);
+  if(!dme) fail('i18n-en: DICT_EN not found');
+  else{
+    try{
+      const RU = new Function('return {' + dm[1] + '\n};')();
+      const EN = new Function('return {' + dme[1] + '\n};')();
+      for(const k of Object.keys(RU)){
+        if(RU[k] === k) continue;
+        if(!(k in EN)) fail('i18n-en: missing key', JSON.stringify(k.slice(0, 60)));
+        else if(CYR.test(String(EN[k]))) fail('i18n-en: value has cyrillic', JSON.stringify(k.slice(0, 40)));
+        else if(EN[k] === k) fail('i18n-en: untranslated', JSON.stringify(k.slice(0, 40)));
+      }
+      for(const k of Object.keys(EN)) if(!(k in RU)) fail('i18n-en: extra key', JSON.stringify(k.slice(0, 60)));
+    }catch(e){ fail('i18n-en: parse', e.message); }
+  }
+}
 // HTML: статические id, к которым app.js обращается при загрузке
 const html = fs.readFileSync('index.html', 'utf8');
 // i18n: подключён до app.js
@@ -127,6 +148,9 @@ const i18nPos = html.indexOf('src="i18n.js"');
 const appPos = html.indexOf('src="app.js"');
 if(i18nPos < 0) fail('index.html: i18n.js not included');
 else if(appPos >= 0 && i18nPos > appPos) fail('index.html: i18n.js must load before app.js');
+const i18nEnPos = html.indexOf('src="i18n-en.js"');
+if(i18nEnPos < 0) fail('index.html: i18n-en.js not included');
+else if(i18nPos >= 0 && i18nEnPos < i18nPos) fail('index.html: i18n-en.js must load after i18n.js');
 const app = fs.readFileSync('app.js', 'utf8');
 const dyn = new Set(['toast','playAll','quizPlay','quizFb','quizInput','quizCheck','quizRes','quizNext','quizRetry',
  'pimsCard','pimsAgain','pimsTimer','pimsReveal','pimsAnswer','pimsSay','expCount','expDone','trainCard','trainAgain',

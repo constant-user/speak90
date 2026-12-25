@@ -42,6 +42,60 @@
     "Сегодня": "今天",
     "Привет!": "你好！",
 
+    /* ---------- маршрут и настройки ---------- */
+    "Путь к разговорному уровню": "通往口语水平的路径",
+    "Выбери юнит и пройди 5 этапов": "选择单元并完成 5 个阶段",
+    "Слова → Грамматика → Диалог → Тест → Речь. 12 юнитов по жизненным ситуациям: от «Знакомства» до «Свободного разговора».":
+      "单词 → 语法 → 对话 → 测验 → 口语。12 个生活场景单元：从「认识」到「自由交谈」。",
+    "Закрепи на слух": "巩固听力",
+    "Аудио: прогноз по Pimsleur, пары предложений и тренировка — фразы должны звучать сами.":
+      "听力：Pimsleur 式预测、句子对和训练——让短语自然脱口而出。",
+    "Повтори слова по расписанию": "按计划复习单词",
+    "Карточки SRS: интервальное повторение, чтобы выученное не забывалось.":
+      "SRS 卡片：间隔重复，让学过的不会遗忘。",
+    "Скажи вслух": "大声说出来",
+    "Hear it! Say it!, роль-плей и монологи — финальный шаг к разговорной речи.":
+      "Hear it! Say it!、角色扮演和独白——口语的最终一步。",
+    "Разговорный уровень даёт регулярность: один юнит в день и 10 минут повторения.":
+      "口语水平来自规律：每天一个单元 + 10 分钟复习。",
+    "Скорость речи": "语速",
+    "Медленно": "慢",
+    "Нормально": "正常",
+    "Быстро": "快",
+    "Уровень": "级别",
+    "База": "基础",
+    "Быт и город": "生活与城市",
+    "Свободный разговор": "自由交谈",
+    "первые фразы, числа, семья, еда": "最初短语、数字、家庭、食物",
+    "транспорт, погода, покупки, планы": "交通、天气、购物、计划",
+    "здоровье, работа, мнения, просьбы": "健康、工作、观点、请求",
+    "Звук не воспроизводится — проверьте голоса в настройках или откройте сайт в Chrome / Safari":
+      "无法播放声音——请在设置中检查语音包，或用 Chrome / Safari 打开网站",
+    "Проверяем:": "正在检查：",
+    " — не найдены голоса: ": " — 未找到语音：",
+    ", установите их в настройках телефона": ", 请在手机设置中安装",
+    " — голоса есть, но звук не идёт: откройте сайт в Chrome / Safari":
+      " — 有语音包但无声音：请用 Chrome / Safari 打开网站",
+    " — слушайте: китайский → арабский → английский": " — 请听：中文 → 阿拉伯语 → 英语",
+
+    /* ---------- юниты 9–12 ---------- */
+    "Здоровье и самочувствие": "健康与状态",
+    "Пожаловаться на здоровье и купить лекарство": "讲述身体不适并买药",
+    "Работа и учёба": "工作与学习",
+    "Рассказать о работе, занятиях и расписании": "讲述工作、课程和时间安排",
+    "Мнения и чувства": "观点与感受",
+    "Выразить нравится/не нравится и согласие": "表达喜欢/不喜欢与同意",
+    "Вежливые просьбы и телефон": "礼貌请求与电话",
+    "Попросить о помощи и перезвонить": "请求帮助并回电话",
+    "Пожаловаться на самочувствие и купить лекарство": "讲述身体不适并买药",
+    "Рассказать о работе, учёбе и расписании": "讲述工作、学习和时间安排",
+    "Выразить нравится / не нравится и согласие": "表达喜欢/不喜欢与同意",
+    "Телефонные звонки и просьбы": "电话与请求",
+    "Позвонить, попросить и договориться": "打电话、请求并约定",
+    "Высказать мнение о фильме, городе и вещах": "谈论对电影、城市和物品的看法",
+    "Телефон, просьбы и договорённости": "电话、请求与约定",
+    "Позвонить, попросить и назначить встречу": "打电话、请求并约定见面",
+
     /* ---------- главная ---------- */
     "Продолжайте курс — и здесь появится следующий шаг": "继续学习，下一步会显示在这里",
     "дней подряд": "天连续",
@@ -67,6 +121,9 @@
     "XP начисляется за тесты, аудио-фразы, карточки и речь. Серия дней сохраняется, пока в день есть XP."
       : "完成测验、听力句、卡片和口语即可获得 XP。只要当天拿到 XP，连续天数就会保持。",
     "Данные на устройстве": "本机数据",
+    "Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage), записи голоса — в IndexedDB. Скачайте копию — и перенесите курс на другое устройство.":
+      "进度、SRS 复习、笔记和目标保存在本浏览器（localStorage），语音录音保存在 IndexedDB。下载备份即可把课程迁移到另一台设备。",
+    "Скачать копию": "下载备份",
     "Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage), записи голоса — в IndexedDB телефона/компьютера. Скачайте копию — и перенесите курс на другое устройство."
       : "进度、SRS 复习、笔记和目标保存在本浏览器（localStorage），录音保存在手机/电脑的 IndexedDB 中。下载副本，即可把课程转移到另一台设备。",
     "Скачать копию прогресса": "下载进度副本",
@@ -383,7 +440,7 @@
     "Рассказать о семье (ابني، أختي …)": "介绍家人：ابني، أختي …",
     "Вчерашний день прошедшими временами: ذهبت …": "用过去时讲昨天：ذهبت …",
     "Купить на рынке, торговаться: كم السعر?": "在市场买东西并砍价：كم السعر?",
-    "Разговор по телефону: нلتقي غدا …": "打电话：نلتقي غدا …",
+    "Разговор по телефону: نلتقي غدا …": "打电话：نلتقي غدا …",
     "Планы на будущее: سوف … (1 мин)": "讲将来计划：سوف …（1 分钟）",
     "Мнение о городе: أعتقد أن … (2 мин)": "对城市的看法：أعتقد أن …（2 分钟）",
     "Монолог 3 мин «يومي المثالي» без остановок": "3 分钟独白 «يومي المثالي»，不停顿",
@@ -490,9 +547,19 @@
 
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
 
-  /* ---- словарь: длинные ключи первыми, границы слов ---- */
-  const keys = Object.keys(DICT).filter(k => DICT[k] !== k).sort((a, b) => b.length - a.length);
+  /* ---- словари: длинные ключи первыми, границы слов ---- */
+  const DICTS = { zh: DICT, en: null };       // en добавляется из i18n-en.js
+  const keysCache = new Map();
   const rxCache = new Map();
+  function dictFor() { return lang === "ru" ? null : DICTS[lang] || null; }
+  function keysFor(d) {
+    let ks = keysCache.get(d);
+    if (!ks) {
+      ks = Object.keys(d).filter(k => d[k] !== k).sort((a, b) => b.length - a.length);
+      keysCache.set(d, ks);
+    }
+    return ks;
+  }
   function keyRx(k) {
     let r = rxCache.get(k);
     if (!r) {
@@ -503,14 +570,16 @@
     return r;
   }
   function partial(s) {
+    const d = dictFor();
+    if (!d) return s;
     let out = s;
-    for (const k of keys) {
+    for (const k of keysFor(d)) {
       if (out.indexOf(k) < 0) continue;
-      out = out.replace(keyRx(k), (m, pre) => pre + DICT[k]);
+      out = out.replace(keyRx(k), (m, pre) => pre + d[k]);
     }
     return out;
   }
-  function t(s) { return lang === "zh" ? partial(String(s)) : String(s); }
+  function t(s) { return lang !== "ru" ? partial(String(s)) : String(s); }
 
   /* ---- originals: чтобы вернуть русский ---- */
   const origText = new WeakMap();
@@ -529,7 +598,7 @@
     if (!origText.has(node)) origText.set(node, node.data);
     const src = origText.get(node);
     let out = src;
-    if (lang === "zh") {
+    if (lang !== "ru") {
       const n = norm(src);
       const tn = partial(n);
       if (tn !== n) out = tn;           // перевод применяем к нормализованной форме
@@ -543,7 +612,7 @@
       if (!el.hasAttribute(a)) continue;
       if (!(a in m)) m[a] = el.getAttribute(a);
       let out = m[a];
-      if (lang === "zh") {
+      if (lang !== "ru") {
         const n = norm(m[a]);
         const tn = partial(n);
         if (tn !== n) out = tn;
@@ -588,27 +657,38 @@
 
   function applyTitle() {
     if (!origTitle) origTitle = document.title;
-    const out = lang === "zh" ? partial(origTitle) : origTitle;
+    const out = lang !== "ru" ? partial(origTitle) : origTitle;
     if (document.title !== out) document.title = out;
   }
 
+  function docLang(l) { return l === "zh" ? "zh-Hans" : l === "en" ? "en" : "ru"; }
   function getUiLang() { return lang; }
   function setUiLang(next) {
-    lang = next === "zh" ? "zh" : "ru";
+    lang = next === "zh" || next === "en" ? next : "ru";
     try { localStorage.setItem("s90_uiLang", JSON.stringify(lang)); } catch (e) {}
-    document.documentElement.lang = lang === "zh" ? "zh-Hans" : "ru";
+    document.documentElement.lang = docLang(lang);
     applyTitle();
     walk(document.body);                 // перевести или вернуть всё разом
     document.dispatchEvent(new CustomEvent("uilang", { detail: lang }));
   }
+  /* словарь можно добавить позже (i18n-en.js подключается после i18n.js) */
+  function addDict(code, dict) {
+    DICTS[code] = dict;
+    keysCache.delete(dict);
+    if (lang === code) { applyTitle(); if (document.body) walk(document.body); }
+  }
+  window.__i18nAdd = addDict;
 
   /* ---- старт ---- */
   (function init() {
     origTitle = document.title;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("s90_uiLang")); } catch (e) {}
-    lang = saved === "zh" || (saved !== "ru" && /^zh/i.test(navigator.language || "")) ? "zh" : "ru";
-    document.documentElement.lang = lang === "zh" ? "zh-Hans" : "ru";
+    const nav = String(navigator.language || "");
+    lang = saved === "zh" || saved === "en" ? saved
+      : saved === "ru" ? "ru"
+      : /^zh/i.test(nav) ? "zh" : /^en/i.test(nav) ? "en" : "ru";
+    document.documentElement.lang = docLang(lang);
     applyTitle();
     if (document.body) {
       walk(document.body);

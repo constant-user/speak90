@@ -25,7 +25,7 @@ function yesterdayKey(){
 }
 
 const STATE_KEYS = ["xpDay","xp","goal","streak","learned","srs","audioSrs","units",
-                    "notes","autoSpeak","autoSpeakA","cardShow","cardTest"];
+                    "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate"];
 
 let state = {
   xpDay: LS.get("xpDay",""), xp: LS.get("xp",0), goal: LS.get("goal",100),
@@ -39,6 +39,7 @@ let state = {
   autoSpeakA: LS.get("autoSpeakA",true),
   cardShow: LS.get("cardShow","w"),
   cardTest: LS.get("cardTest","self"),
+  rate: LS.get("rate",0.9),                 // скорость речи: 0.75 / 0.9 / 1.05
 };
 function save(){ STATE_KEYS.forEach(k => LS.set(k, state[k])); }
 
@@ -116,6 +117,7 @@ if(TTS.supported){
       const u = new SpeechSynthesisUtterance(" ");
       u.lang = "ru-RU"; u.volume = 0;
       speechSynthesis.speak(u);
+      setTimeout(() => { try{ speechSynthesis.resume(); }catch(e){} }, 120);  // iOS-фикс
     }catch(e){}
     ["pointerdown","touchend","keydown"].forEach(ev =>
       window.removeEventListener(ev, unlock));
@@ -123,36 +125,105 @@ if(TTS.supported){
   ["pointerdown","touchend","keydown"].forEach(ev =>
     window.addEventListener(ev, unlock, {passive:true}));
 }
-let speakSeq = 0;                      // токен: отложенная отрисовка устаревших фраз
+let speakSeq = 0;                      // токен: отложенные фразы устаревают при новом вызове
+let curTok = null;                     // токен текущей попытки: гасит «мёртвые» onend отменённых реплик
+function ttsChunk(text){               // длинный текст → по предложениям (iOS обрывает >~200 символов)
+  const s = String(text).replace(/\s+/g, " ").trim();
+  if(s.length <= 170) return [s];
+  const out = [];
+  let cur = "";
+  const sents = s.match(/[^.!?。！？…]+[.!?。！？…]*/g) || [s];
+  for(const raw of sents){
+    const tk = raw.trim();
+    if(!tk) continue;
+    if(cur && (cur + " " + tk).length > 170){ out.push(cur); cur = tk; }
+    else cur = cur ? cur + " " + tk : tk;
+    while(cur.length > 170){ out.push(cur.slice(0, 170)); cur = cur.slice(170); }
+  }
+  if(cur) out.push(cur);
+  return out.filter(Boolean);
+}
+/* одна попытка произнести кусок. Если движок молчит — «лестница» стратегий:
+   1) голос + пауза после cancel() (Android глотает speak() в том же тике),
+   2) resume() после cancel (iOS-фикс) и повторный выбор голоса,
+   3) без u.voice — голос выбирает сама система. */
+function ttsAttempt(text, lang, seq, attempt, onDone){
+  if(seq !== speakSeq) return;
+  const tok = {};
+  curTok = tok;
+  const L = ttsLangOf(lang);
+  const baseRate = lang === "zh" ? 0.85 : lang === "ru" ? 1 : 0.9;
+  const rate = Math.max(0.5, Math.min(1.5, baseRate * ((state.rate || 0.9) / 0.9)));
+  try{ speechSynthesis.cancel(); }catch(e){}
+  try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
+  setTimeout(() => {
+    if(seq !== speakSeq || curTok !== tok) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = L; u.rate = rate; u.volume = 1;
+    if(attempt < 2){ const v = ttsPickVoice(lang); if(v) u.voice = v; }
+    let started = false, ended = false, ka = 0;
+    const finish = ok => {
+      if(ended) return;
+      ended = true;
+      if(ka){ clearInterval(ka); ka = 0; }
+      if(seq !== speakSeq || curTok !== tok) return;
+      if(ok){ if(onDone) onDone(); }
+      else if(attempt < 2) ttsAttempt(text, lang, seq, attempt + 1, onDone);
+      else ttsWarn(lang);
+    };
+    u.onstart = () => { started = true; };
+    u.onend = () => finish(true);
+    u.onerror = () => finish(false);
+    try{ speechSynthesis.speak(u); }catch(e){ finish(false); return; }
+    /* iOS/Android: движок «засыпает» на длинной речи — будим, пока она идёт */
+    ka = setInterval(() => {
+      if(ended || curTok !== tok){ if(ka){ clearInterval(ka); ka = 0; } return; }
+      try{ speechSynthesis.resume(); }catch(e){}
+    }, 6000);
+    setTimeout(() => { if(!started && !ended) finish(false); }, 1100);
+    /* страховка: onend не пришёл, но речь явно шла дольше нормы */
+    setTimeout(() => { if(started && !ended) finish(true); }, Math.max(6000, text.length * 160));
+  }, attempt === 0 ? 80 : 180);
+}
+function ttsWarn(lang){
+  if(TTS.warned) return;
+  TTS.warned = true;
+  const msg = "Звук не воспроизводится — проверьте голоса в настройках или откройте сайт в Chrome / Safari";
+  const hint = document.getElementById("ttsHint");
+  if(hint && !hint.textContent) hint.textContent = msg;
+  try{ toast(msg); }catch(e){}
+}
 function speak(text, lang){
   if(!TTS.supported || !text) return;
   TTS.load();
   const seq = ++speakSeq;
-  const body = String(text);
-  const L = ttsLangOf(lang);
-  const rate = lang === "zh" ? 0.85 : lang === "ru" ? 1 : 0.9;
-  const voice = ttsPickVoice(lang);
-  const make = () => {
-    const u = new SpeechSynthesisUtterance(body);
-    u.lang = L; u.rate = rate;
-    if(voice) u.voice = voice;
-    return u;
+  const parts = ttsChunk(text);
+  const step = i => {
+    if(seq !== speakSeq || i >= parts.length) return;
+    ttsAttempt(parts[i], lang, seq, 0, () => step(i + 1));
   };
-  const fire = () => {
-    if(seq !== speakSeq) return;       // уже вызвана более новая фраза
-    const u = make();
-    let started = false;
-    try{ u.addEventListener("start", () => { started = true; }); }catch(e){}
-    try{ speechSynthesis.speak(u); }catch(e){ return; }
-    /* страховка: если на телефоне первый вызов не дошёл — повторяем один раз */
+  step(0);
+}
+/* проверка: действительно ли озвучивается фраза (для настроек) → Promise<bool> */
+function ttsProbe(text, lang){
+  return new Promise(resolve => {
+    if(!TTS.supported || !ttsPickVoice(lang)) return resolve(false);
+    const seq = ++speakSeq;
+    curTok = null;
+    let done = false;
+    const finish = ok => { if(!done){ done = true; resolve(ok); } };
+    try{ speechSynthesis.cancel(); }catch(e){}
     setTimeout(() => {
-      if(seq !== speakSeq || started || speechSynthesis.speaking || speechSynthesis.pending) return;
-      try{ speechSynthesis.speak(make()); }catch(e){}
-    }, 450);
-  };
-  try{ speechSynthesis.cancel(); }catch(e){}
-  if(TTS.voices.length) fire();
-  else setTimeout(fire, 150);          // голоса ещё грузятся — даём время getVoices()
+      if(seq !== speakSeq) return finish(false);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = ttsLangOf(lang);
+      const v = ttsPickVoice(lang); if(v) u.voice = v;
+      u.onstart = () => finish(true);
+      u.onerror = () => finish(false);
+      try{ speechSynthesis.speak(u); }catch(e){ finish(false); }
+      setTimeout(() => finish(false), 1500);
+    }, 140);
+  });
 }
 
 /* Отложенные воспроизведения: чтобы речь не «заигрывала» после перехода на другой экран */
@@ -167,6 +238,7 @@ function stopAllSpeech(){
   speakTimers.forEach(id => clearTimeout(id));
   speakTimers = [];
   speakSeq++;                          // отменяем и «отложенные» фразы speak()
+  curTok = null;                       // гасим текущую попытку (не дожидаемся её onend)
   if("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
@@ -285,28 +357,48 @@ function nextLessonRef(){
 }
 function findUnit(lang, uid){ return UNITS[lang].find(u => u.id === uid); }
 
+/* уровни курса: по 4 юнита — от базы к свободному разговору */
+const LEVELS = [
+  {t:"База", d:"первые фразы, числа, семья, еда"},
+  {t:"Быт и город", d:"транспорт, погода, покупки, планы"},
+  {t:"Свободный разговор", d:"здоровье, работа, мнения, просьбы"},
+];
+
 function renderCourse(){
   const units = UNITS[cLang];
   const done = units.filter(u => uStages(cLang, u.id).every(Boolean)).length;
   $("#courseFill").style.width = (done / units.length * 100) + "%";
   $("#courseCaption").textContent = `${done} из ${units.length} юнитов пройдено · урок = 5 этапов с проверкой`;
   const next = nextLessonRef();
-  $("#unitsList").innerHTML = units.map((u, ui) => {
+  const PER = 4;                                    // юнитов в уровне
+  let html = "";
+  units.forEach((u, ui) => {
+    if(ui % PER === 0){
+      const li = ui / PER;
+      const lv = LEVELS[li] || {t:"", d:""};
+      const to = Math.min(ui + PER, units.length);
+      const lvDone = units.slice(ui, to).filter(x => uStages(cLang, x.id).every(Boolean)).length;
+      html += `<div class="level-head">
+        <div class="level-main"><b>Уровень ${li+1}${lv.t ? " · " + lv.t : ""}</b><span>${lv.d}</span></div>
+        <span class="level-count">${lvDone}/${to-ui}</span>
+      </div>`;
+    }
     const st = uStages(cLang, u.id);
     const n = st.filter(Boolean).length;
     const isNext = next && next.lang === cLang && next.uid === u.id;
     const unlocked = unitUnlocked(cLang, ui);
-    return `<div class="unit ${n === 5 ? "done" : ""} ${isNext ? "current" : ""} ${unlocked ? "" : "locked"}" data-uid="${u.id}" data-i="${ui}">
+    html += `<div class="unit ${n === STAGES.length ? "done" : ""} ${isNext ? "current" : ""} ${unlocked ? "" : "locked"}" data-uid="${u.id}" data-i="${ui}">
       <div class="unit-n">${unlocked ? u.n : ico("lock")}</div>
       <div class="unit-main">
         <div class="unit-t">${u.title}</div>
         <div class="unit-goal">${u.goal}</div>
         <div class="unit-dots">${st.map(d => `<span class="dot ${d ? "on" : ""}"></span>`).join("")}
-          <span class="unit-cap">${n}/5</span></div>
+          <span class="unit-cap">${n}/${STAGES.length}</span></div>
       </div>
-      <div class="unit-status">${!unlocked ? "" : n === 5 ? ico("check") : isNext ? ico("play") : ico("chevron-right")}</div>
+      <div class="unit-status">${!unlocked ? "" : n === STAGES.length ? ico("check") : isNext ? ico("play") : ico("chevron-right")}</div>
     </div>`;
-  }).join("");
+  });
+  $("#unitsList").innerHTML = html;
   $$("#unitsList .unit").forEach(el => el.onclick = () => {
     const ui = +el.dataset.i;
     if(!unitUnlocked(cLang, ui)){
@@ -334,7 +426,7 @@ function openLesson(lang, uid, stage){
   if(stage === undefined){
     const st = uStages(lang, uid);
     stage = st.findIndex(x => !x);
-    if(stage < 0) stage = 4;
+    if(stage < 0) stage = STAGES.length - 1;
   }
   cur = {lang, uid, stage, xp:0, forceSpeak:false};
   cLang = lang;
@@ -1647,6 +1739,35 @@ function dueTotal(){
   }
   return n;
 }
+/* ---------- маршрут: 4 шага к разговорному уровню ---------- */
+function roadmapState(){
+  const units = UNITS[cLang];
+  const unitsDone = units.filter(u => uStages(cLang, u.id).every(Boolean)).length;
+  return {
+    done: [
+      unitsDone >= units.length,
+      Object.keys(state.audioSrs[cLang] || {}).length > 0,
+      Object.keys(state.srs[cLang] || {}).length > 0,
+      (state.notes || []).length > 0,
+    ],
+    unitsDone, unitsTotal: units.length,
+  };
+}
+function renderRoadmap(){
+  const rs = roadmapState();
+  let active = rs.done.findIndex(d => !d);
+  if(active < 0) active = rs.done.length - 1;
+  $$("#roadmap .road-step").forEach((el, i) => {
+    const done = rs.done[i], isActive = i === active && !done;
+    el.classList.toggle("done", done);
+    el.classList.toggle("active", isActive);
+    const b = el.querySelector(".road-badge");
+    if(!b) return;
+    if(done) b.innerHTML = ico("check");
+    else if(isActive) b.innerHTML = (i === 0 ? `<span class="step-count">${rs.unitsDone}/${rs.unitsTotal}</span>` : "") + ico("play");
+    else b.innerHTML = ico("chevron-right");
+  });
+}
 function renderHome(){
   const h = new Date().getHours();
   $("#hGreet").textContent = h < 6 ? "Доброй ночи!" : h < 12 ? "Доброе утро!" : h < 18 ? "Добрый день!" : "Добрый вечер!";
@@ -1654,19 +1775,19 @@ function renderHome(){
   const zhDone = UNITS.zh.filter(u => uStages("zh", u.id).every(Boolean)).length;
   const arDone = UNITS.ar.filter(u => uStages("ar", u.id).every(Boolean)).length;
   const enDone = UNITS.en.filter(u => uStages("en", u.id).every(Boolean)).length;
-  $("#hZhUnits").textContent = `${zhDone}/8`;
-  $("#hArUnits").textContent = `${arDone}/8`;
-  $("#hEnUnits").textContent = `${enDone}/8`;
+  $("#hZhUnits").textContent = `${zhDone}/${UNITS.zh.length}`;
+  $("#hArUnits").textContent = `${arDone}/${UNITS.ar.length}`;
+  $("#hEnUnits").textContent = `${enDone}/${UNITS.en.length}`;
   $("#hDue").textContent = dueTotal();
 
   const ref = nextLessonRef();
   if(ref){
     const u = findUnit(ref.lang, ref.uid);
     const st = STAGES[ref.stage];
-    $("#hNext").textContent = `${langName(ref.lang)}: юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/5: ${st.name}`;
+    $("#hNext").textContent = `${langName(ref.lang)}: юнит ${u.n} «${u.title}» — этап ${ref.stage+1}/${STAGES.length}: ${st.name}`;
     $("#continueInfo").innerHTML = `
       <div class="cont-line"><span class="lang-dot ${ref.lang}"></span> <b>${u.title}</b> — ${u.goal}</div>
-      <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из 5: ${st.name}</div>`;
+      <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из ${STAGES.length}: ${st.name}</div>`;
     $("#continueCard").hidden = false;
     $("#continueBtn").onclick = () => { goTab("course"); openLesson(ref.lang, ref.uid, ref.stage); };
   }else{
@@ -1674,22 +1795,20 @@ function renderHome(){
     $("#continueInfo").innerHTML = `<div class="cont-line"><svg class="ic"><use href="#i-check-circle"/></svg> Курс завершён — закрепляйте речь в аудио и говорении.</div>`;
     $("#continueBtn").onclick = () => goTab("audio");
   }
+  renderRoadmap();
   renderTop();
 }
 
 $("#goalSel").onchange = e => { state.goal = +e.target.value; save(); renderTop(); };
+const rateSelEl = $("#rateSel");
+if(rateSelEl){
+  rateSelEl.value = String(state.rate);
+  rateSelEl.onchange = e => { state.rate = +e.target.value || 0.9; save(); };
+}
 $("#resetProgress").onclick = () => {
   if(!confirm("Сбросить весь прогресс (курс, XP, карточки, заметки)?")) return;
   STATE_KEYS.forEach(k => { try{ localStorage.removeItem("s90_"+k); }catch(e){} });
   location.reload();
-};
-$("#qSpeak").onclick = () => {
-  const hour = new Date().getHours();
-  if(hour < 12) speak("早上好！你好！", "zh");
-  else if(hour < 18) speak("你好！今天过得怎么样？", "zh");
-  else speak("晚上好！今天辛苦了！", "zh");
-  sched(() => speak("السلام عليكم! كيف حالك اليوم؟", "ar"), 2200);
-  sched(() => speak("Hello! How are you today?", "en"), 4400);
 };
 
 /* ============================================================
@@ -1923,7 +2042,7 @@ function syncUiLang(){
   const l = (typeof getUiLang === "function") ? getUiLang() : "ru";
   $$("#uiLangSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.ualang === l));
   const span = $("#uiLangBtn span");
-  if(span) span.textContent = l === "zh" ? "Русский" : "中文";
+  if(span) span.textContent = l === "zh" ? "English" : l === "en" ? "Русский" : "中文";
 }
 $$("#uiLangSeg .seg-btn").forEach(b => b.onclick = () => {
   if(typeof setUiLang === "function") setUiLang(b.dataset.ualang);
@@ -1931,29 +2050,43 @@ $$("#uiLangSeg .seg-btn").forEach(b => b.onclick = () => {
 const uiLangBtn = $("#uiLangBtn");
 if(uiLangBtn) uiLangBtn.onclick = () => {
   if(typeof setUiLang !== "function" || typeof getUiLang !== "function") return;
-  setUiLang(getUiLang() === "zh" ? "ru" : "zh");
+  const cur = getUiLang();
+  setUiLang(cur === "ru" ? "zh" : cur === "zh" ? "en" : "ru");
 };
 document.addEventListener("uilang", syncUiLang);
 
-/* проверка звука: три короткие фразы — по одному языку на курс */
+/* проверка звука: по фразе на каждый язык курса — с реальным определением старта */
 const ttsTestBtn = $("#ttsTest");
-if(ttsTestBtn) ttsTestBtn.onclick = () => {
+if(ttsTestBtn) ttsTestBtn.onclick = async () => {
   const hint = $("#ttsHint");
   if(!TTS.supported){
     if(hint) hint.textContent = "Голосовой синтез недоступен в этом браузере";
     return;
   }
   TTS.load();
-  const missing = TTS.voices.length ? ["zh","ar","en"].filter(l => !ttsPickVoice(l)) : [];
-  if(hint) hint.textContent = !TTS.voices.length
-    ? "Голоса ещё загружаются — повторите через минуту"
-    : missing.length
-      ? "Не найдены голоса: " + missing.map(langNameLower).join(", ") +
-        " — установите их в настройках телефона"
-      : "Слушайте: китайский → арабский → английский";
-  speak("你好！", "zh");
-  sched(() => speak("مرحبا!", "ar"), 1600);
-  sched(() => speak("Hello!", "en"), 3200);
+  if(!TTS.voices.length){
+    if(hint) hint.textContent = "Голоса ещё загружаются — повторите через минуту";
+    return;
+  }
+  const phrase = { zh:"你好！", ar:"مرحبا!", en:"Hello!" };
+  const names  = { zh:"китайский", ar:"арабский", en:"английский" };
+  const order = ["zh","ar","en"], res = [], missing = [];
+  for(const l of order){
+    if(hint) hint.textContent = "Проверяем: " + names[l] + "…";
+    if(!ttsPickVoice(l)){ missing.push(names[l]); res.push(names[l] + " ✗"); continue; }
+    const ok = await ttsProbe(phrase[l], l);
+    res.push(names[l] + (ok ? " ✓" : " ✗"));
+    if(hint) hint.textContent = res.join(" · ") + " …";
+    await new Promise(r => setTimeout(r, 450));
+  }
+  const dead = res.filter(x => x.indexOf("✗") >= 0).length;
+  const tail = missing.length
+    ? " — не найдены голоса: " + missing.join(", ") + ", установите их в настройках телефона"
+    : dead
+      ? " — голоса есть, но звук не идёт: откройте сайт в Chrome / Safari"
+      : " — слушайте: китайский → арабский → английский";
+  if(hint) hint.textContent = res.join(" · ") + tail;
+  if(!dead) speak("你好！", "zh");
 };
 
 /* ============================================================

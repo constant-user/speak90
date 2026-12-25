@@ -40,7 +40,6 @@
   <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></symbol>
   <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.5 12h-15"/><path d="m10.5 6-6 6 6 6"/></symbol>
-  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12Z"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 20.5h15"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 14.5v-11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4.5 20.5h15"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3.5 4.5v5h5"/><path d="M4.2 13.2a8.3 8.3 0 1 0 1.9-6.4L3.5 9.5"/></symbol>
@@ -98,9 +97,9 @@
 
   <div class="today-grid">
     <div class="mini-stat"><b id="hXp">0/100</b><span>XP сегодня</span></div>
-    <div class="mini-stat zh"><b id="hZhUnits">0/8</b><span>юнитов кит.</span></div>
-    <div class="mini-stat ar"><b id="hArUnits">0/8</b><span>юнитов араб.</span></div>
-    <div class="mini-stat en"><b id="hEnUnits">0/8</b><span>юнитов англ.</span></div>
+    <div class="mini-stat zh"><b id="hZhUnits">0/12</b><span>юнитов кит.</span></div>
+    <div class="mini-stat ar"><b id="hArUnits">0/12</b><span>юнитов араб.</span></div>
+    <div class="mini-stat en"><b id="hEnUnits">0/12</b><span>юнитов англ.</span></div>
     <div class="mini-stat"><b id="hDue">0</b><span>повторений сегодня</span></div>
   </div>
 
@@ -111,30 +110,42 @@
   </div>
 
   <div class="card">
-    <h3><svg class="ic"><use href="#i-zap"/></svg>Быстрый старт</h3>
-    <div class="quick-grid">
-      <button class="quick" data-goto="course"><svg class="ic"><use href="#i-book"/></svg>Юниты курса</button>
-      <button class="quick" data-goto="audio"><svg class="ic"><use href="#i-headphones"/></svg>Аудио-прогноз</button>
-      <button class="quick" data-goto="cards"><svg class="ic"><use href="#i-layers"/></svg>Карточки SRS</button>
-      <button class="quick" data-goto="speak"><svg class="ic"><use href="#i-mic"/></svg>Говорить вслух</button>
-      <button class="quick" data-goto="dict"><svg class="ic"><use href="#i-library"/></svg>Словарь</button>
-      <button class="quick" id="qSpeak"><svg class="ic"><use href="#i-volume"/></svg>Приветствие дня</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3><svg class="ic"><use href="#i-target"/></svg>Дневная цель</h3>
-    <div class="goal-row">
-      <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
-      <select id="goalSel">
-        <option value="50">50 XP — лёгкий день</option>
-        <option value="100" selected>100 XP — норма</option>
-        <option value="200">200 XP — интенсив</option>
-        <option value="300">300 XP — марафон</option>
-      </select>
-      <button class="btn ghost" id="resetProgress"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Сброс</button>
-    </div>
-    <p class="muted">XP начисляется за тесты, аудио-фразы, карточки и речь. Серия дней сохраняется, пока в день есть XP.</p>
+    <h3><svg class="ic"><use href="#i-target"/></svg>Путь к разговорному уровню</h3>
+    <ol class="roadmap" id="roadmap">
+      <li class="road-step" data-goto="course">
+        <span class="road-n">1</span>
+        <div class="road-main">
+          <b>Выбери юнит и пройди 5 этапов</b>
+          <span>Слова → Грамматика → Диалог → Тест → Речь. 12 юнитов по жизненным ситуациям: от «Знакомства» до «Свободного разговора».</span>
+        </div>
+        <span class="road-badge"></span>
+      </li>
+      <li class="road-step" data-goto="audio">
+        <span class="road-n">2</span>
+        <div class="road-main">
+          <b>Закрепи на слух</b>
+          <span>Аудио: прогноз по Pimsleur, пары предложений и тренировка — фразы должны звучать сами.</span>
+        </div>
+        <span class="road-badge"></span>
+      </li>
+      <li class="road-step" data-goto="cards">
+        <span class="road-n">3</span>
+        <div class="road-main">
+          <b>Повтори слова по расписанию</b>
+          <span>Карточки SRS: интервальное повторение, чтобы выученное не забывалось.</span>
+        </div>
+        <span class="road-badge"></span>
+      </li>
+      <li class="road-step" data-goto="speak">
+        <span class="road-n">4</span>
+        <div class="road-main">
+          <b>Скажи вслух</b>
+          <span>Hear it! Say it!, роль-плей и монологи — финальный шаг к разговорной речи.</span>
+        </div>
+        <span class="road-badge"></span>
+      </li>
+    </ol>
+    <p class="muted">Разговорный уровень даёт регулярность: один юнит в день и 10 минут повторения.</p>
   </div>
 
   <div class="card">
@@ -144,22 +155,45 @@
       <div class="seg" id="uiLangSeg">
         <button class="seg-btn active" data-ualang="ru">Русский</button>
         <button class="seg-btn" data-ualang="zh">中文</button>
+        <button class="seg-btn" data-ualang="en">English</button>
       </div>
     </div>
     <p class="muted">Учебные материалы (переводы слов, грамматика, глоссы диалогов) остаются на русском — меняется только интерфейс.</p>
+
+    <div class="settings-row">
+      <span class="settings-label">Скорость речи</span>
+      <select id="rateSel">
+        <option value="0.75">Медленно</option>
+        <option value="0.9" selected>Нормально</option>
+        <option value="1.05">Быстро</option>
+      </select>
+    </div>
+
+    <div class="settings-row">
+      <span class="settings-label">Дневная цель</span>
+      <div class="goal-row">
+        <div class="progress-bar"><div class="progress-fill" id="goalFill"></div></div>
+        <select id="goalSel">
+          <option value="50">50 XP — лёгкий день</option>
+          <option value="100" selected>100 XP — норма</option>
+          <option value="200">200 XP — интенсив</option>
+          <option value="300">300 XP — марафон</option>
+        </select>
+      </div>
+    </div>
+
     <div class="today-actions">
       <button class="btn" id="ttsTest"><svg class="ic"><use href="#i-volume"/></svg>Проверить звук</button>
       <span class="muted" id="ttsHint"></span>
     </div>
-  </div>
 
-  <div class="card">
-    <h3><svg class="ic"><use href="#i-database"/></svg>Данные на устройстве</h3>
+    <h4 class="settings-sub"><svg class="ic ic-sm"><use href="#i-database"/></svg>Данные на устройстве</h4>
     <p class="muted">Прогресс, SRS-повторения, заметки и цель хранятся в этом браузере (localStorage),
-      записи голоса — в IndexedDB телефона/компьютера. Скачайте копию — и перенесите курс на другое устройство.</p>
+      записи голоса — в IndexedDB. Скачайте копию — и перенесите курс на другое устройство.</p>
     <div class="today-actions">
-      <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg>Скачать копию прогресса</button>
+      <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg>Скачать копию</button>
       <button class="btn" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>Загрузить копию</button>
+      <button class="btn ghost" id="resetProgress"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Сброс</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
       <span class="muted" id="importMsg"></span>
     </div>
@@ -176,7 +210,7 @@
     </div>
     <div class="course-progress">
       <div class="progress-bar"><div class="progress-fill" id="courseFill"></div></div>
-      <div class="progress-caption" id="courseCaption">0 из 8 юнитов</div>
+      <div class="progress-caption" id="courseCaption">0 из 12 юнитов</div>
     </div>
   </div>
 
@@ -340,7 +374,11 @@
 <script src="data.js"></script>
 <script src="vocab.js"></script>
 <script src="units.js"></script>
+<script src="units-extra-zh.js"></script>
+<script src="units-extra-ar.js"></script>
+<script src="units-extra-en.js"></script>
 <script src="i18n.js"></script>
+<script src="i18n-en.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

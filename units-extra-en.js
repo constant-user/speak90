@@ -1,0 +1,90 @@
+/* Юниты 9–12 для английского (дополняет units.js, выполняется после него). */
+
+UNITS.en.push(
+{ id:"en9", n:9, title:"Здоровье и самочувствие", goal:"Пожаловаться на самочувствие и купить лекарство",
+  vocab:["ill","sick","healthy","headache","toothache","fever","hurt","medicine","pharmacy","hospital","doctor","dentist","nurse","sleep","tired","thirsty"],
+  grammar:[
+    {t:"Болезнь: have a …", note:"Самочувствие выражаем через have: I have a headache (у меня головная боль), she has a fever (у неё температура). С he/she связка have превращается в has.",
+     ex:[["I have a headache today.","Сегодня у меня головная боль."],["He has a fever.","У него температура."]]},
+    {t:"Совет: should", note:"should — «надо, стоит»: You should rest (тебе надо отдохнуть). После should глагол без to, формы глагола не меняются.",
+     ex:[["You should drink some water.","Тебе надо выпить воды."],["You should see a doctor.","Стоит сходить к врачу."]]}
+  ],
+  dialogue:[["Hello, doctor. I do not feel well today.","Здравствуйте, доктор. Сегодня я чувствую себя не очень."],
+    ["What is the problem?","В чём проблема?"],
+    ["I have a headache and a fever.","У меня головная боль и температура."],
+    ["How long have you felt like this?","Сколько времени так себя чувствуете?"],
+    ["Since yesterday evening.","Со вчера вечером."],
+    ["Take this medicine three times a day and rest.","Принимайте это лекарство три раза в день и отдыхайте."],
+    ["Thank you, doctor.","Спасибо, доктор."],
+    ["Excuse me, I need something for a toothache.","Извините, мне нужно что-нибудь от зубной боли."]],
+  phrases:[["У меня головная боль.","I have a headache."],["У меня температура.","I have a fever."],
+    ["Мне болит зуб.","My tooth hurts."],["Я не могу спать.","I cannot sleep."],
+    ["Мне нужно лекарство.","I need some medicine."],["Где аптека?","Where is the pharmacy?"],
+    ["Тебе лучше?","Do you feel better?"],["Тебе надо отдохнуть.","You should rest."]],
+  speaking:["I feel tired and I have a headache","You should see a doctor"]
+},
+{ id:"en10", n:10, title:"Работа и учёба", goal:"Рассказать о работе, занятиях и расписании",
+  vocab:["work","job","office","colleague","boss","manager","meeting","project","salary","class","lesson","homework","exam","university","student","teacher"],
+  grammar:[
+    {t:"Простое настоящее: работать, учиться", note:"I work (я работаю), he works (он работает) — к he/she добавляем -s. Так говорим о работе и учёбе в целом, не только сегодня.",
+     ex:[["I work in a small office.","Я работаю в маленьком офисе."],["She works with her colleagues.","Она работает со своими коллегами."]]},
+    {t:"Расписание: at, on, in", note:"at — для времени (at nine = в девять), on — для дней (on Friday = в пятницу), in — для месяцев и годов (in May = в мае).",
+     ex:[["The lesson starts at nine.","Урок начинается в девять."],["We have an exam on Friday.","У нас экзамен в пятницу."]]}
+  ],
+  dialogue:[["What do you do?","Чем ты занимаешься?"],
+    ["I am an engineer. I work in an office.","Я инженер. Работаю в офисе."],
+    ["Do you like your job?","Тебе нравится работа?"],
+    ["Yes, but I am often busy.","Да, но я часто занят."],
+    ["What time does your work start?","Во сколько начинается работа?"],
+    ["At nine. In the evening I study English.","В девять. А вечером занимаюсь английским."],
+    ["Do you have an exam soon?","Скоро сдаёшь экзамен?"],
+    ["Yes, on Friday morning.","Да, в пятницу утром."]],
+  phrases:[["Я работаю в офисе.","I work in an office."],["Мне нравится моя работа.","I like my job."],
+    ["Я часто занят.","I am often busy."],["Я студент.","I am a student."],
+    ["Урок начинается в девять.","The lesson starts at nine."],["Экзамен в пятницу.","The exam is on Friday."],
+    ["Я сделал домашнее задание.","I have finished my homework."],["У меня встреча.","I have a meeting."]],
+  speaking:["I work … and I study …","The lesson starts at … and finishes at …"]
+},
+{ id:"en11", n:11, title:"Мнения и чувства", goal:"Высказать мнение о фильме, городе и вещах",
+  vocab:["like","love","hate","prefer","enjoy","think","feel","agree","interesting","boring","favourite","beautiful","happy","angry","surprised","afraid"],
+  grammar:[
+    {t:"Мнение: I think …", note:"I think the film is great — я думаю, что фильм отличный. Согласие: I agree (согласен), несогласие: I do not agree (не согласен).",
+     ex:[["I think this city is beautiful.","Я думаю, этот город красивый."],["I agree with you.","Я согласен с тобой."]]},
+    {t:"prefer — предпочитать", note:"prefer A to B — предпочитаю A вместо B: I prefer tea to coffee (я предпочитаю чай кофе). С глаголом prefer + -ing: prefer reading (предпочитаю читать).",
+     ex:[["I prefer reading to watching films.","Я предпочитаю читать, а не смотреть фильмы."],["She prefers the blue one.","Она предпочитает синий."]]}
+  ],
+  dialogue:[["What do you think of the new film?","Как тебе новый фильм?"],
+    ["I think it is very interesting.","Думаю, он очень интересный."],
+    ["Really? I found it a bit boring.","Да? Он показался мне немного скучным."],
+    ["The ending was the best part.","Финал был лучшей частью."],
+    ["I agree, and the music is great.","Согласен, и музыка отличная."],
+    ["Do you want to walk around the centre tonight?","Хочешь вечером погулять по центру?"],
+    ["Of course! I love walking there.","Конечно! Люблю там гулять."]],
+  phrases:[["Мне это нравится.","I like it."],["Мне это не нравится.","I do not like it."],
+    ["Это мой любимый фильм.","It is my favourite film."],["Я согласен.","I agree."],
+    ["Я не согласен.","I do not agree."],["Это скучно.","It is boring."],
+    ["Это очень интересно.","It is very interesting."],["Как тебе этот город?","What do you think of this city?"]],
+  speaking:["I think … is great","I prefer … to …"]
+},
+{ id:"en12", n:12, title:"Телефон, просьбы и договорённости", goal:"Позвонить, попросить и назначить встречу",
+  vocab:["phone","call","message","email","send","ask","help","wait","invite","meet","arrive","early","late","tomorrow","minute","later"],
+  grammar:[
+    {t:"Вежливая просьба: could you", note:"Could you help me? (можете помочь?) звучит вежливее, чем Can you help me? После could — инфинитив без to, форма глагола не меняется.",
+     ex:[["Could you speak slowly, please?","Можете говорить медленнее, пожалуйста?"],["Can I call you later?","Можно я перезвоню позже?"]]},
+    {t:"Договорённость: let's и will", note:"Let's meet at six (давай встретимся в шесть) — приглашение сделать вместе. will + инфинитив — решение или обещание: I will call you back (перезвоню).",
+     ex:[["Let's meet at five outside the cinema.","Давай встретимся в пять у кинотеатра."],["I will send you an email tonight.","Я отправлю тебе письмо сегодня вечером."]]}
+  ],
+  dialogue:[["Hello, this is Mark. Can I speak to Anna?","Алло, это Марк. Можно Анну?"],
+    ["Sorry, she is not here right now.","Извините, её сейчас нет."],
+    ["Could you ask her to call me back?","Можно попросить её перезвонить мне?"],
+    ["Of course. What is your number?","Конечно. Какой ваш номер?"],
+    ["It is five five, three four, nine nine.","Пять пять, три четыре, девять девять."],
+    ["Thanks. I will tell her.","Спасибо. Передам."],
+    ["Great. See you tomorrow!","Отлично. Увидимся завтра!"]],
+  phrases:[["Алло!","Hello!"],["Можно поговорить с Анной?","Can I speak to Anna?"],
+    ["Перезвоню позже.","I will call you back later."],["Оставьте сообщение, пожалуйста.","Please leave a message."],
+    ["Я отправлю письмо.","I will send an email."],["Погоди минутку.","Wait a minute."],
+    ["Можешь мне помочь?","Can you help me?"],["Давай встретимся завтра.","Let's meet tomorrow."]],
+  speaking:["Can I speak to …?","I will call you back later."]
+}
+);
