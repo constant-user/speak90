@@ -24,7 +24,7 @@ function yesterdayKey(){
 
 const STATE_KEYS = ["xpDay","xp","goal","streak","learned","srs","audioSrs","units",
                     "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate","lang",
-                    "cardDeck","cardSize","cardTheme","lastStage","lastTest"];
+                    "cardDeck","cardSize","cardTheme","lastStage","lastTest","theme"];
 
 let state = {
   xpDay: LS.get("xpDay",""), xp: LS.get("xp",0), goal: LS.get("goal",100),
@@ -45,17 +45,64 @@ let state = {
   lang: LS.get("lang","zh"),                // единый язык обучения для всех разделов
   lastStage: LS.get("lastStage",null),      // последнее место в уроке: {lang, uid, stage}
   lastTest: LS.get("lastTest",null),        // последний тест: {lang, uid, wrong:[], ...}
+  theme: LS.get("theme","dark"),            // тема интерфейса: dark / light / auto
 };
 function save(){ STATE_KEYS.forEach(k => LS.set(k, state[k])); }
 
+/* ---------- тема интерфейса (тёмная / светлая / авто) ---------- */
+const THEME_COLORS = { dark:"#0f1419", light:"#f5f5f8" };
+function normalizeTheme(v){ return v === "light" || v === "auto" ? v : "dark"; }
+function systemPrefersLight(){
+  try{ return !!(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches); }catch(e){ return false; }
+}
+function resolveTheme(theme){
+  const t = normalizeTheme(theme === undefined ? state.theme : theme);
+  return t === "auto" ? (systemPrefersLight() ? "light" : "dark") : t;
+}
+function applyTheme(){
+  const resolved = resolveTheme();
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved;
+  const cs = document.querySelector('meta[name="color-scheme"]');
+  if(cs) cs.content = resolved;
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if(tc) tc.content = THEME_COLORS[resolved];
+}
+function syncThemeUi(){
+  const mode = normalizeTheme(state.theme);
+  $$("#themeSeg .seg-btn").forEach(b => {
+    const on = b.dataset.theme === mode;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function setTheme(v){
+  state.theme = normalizeTheme(v); save(); applyTheme(); syncThemeUi();
+}
+$$("#themeSeg .seg-btn").forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+try{
+  const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+  if(mq){
+    const onSysTheme = () => { if(normalizeTheme(state.theme) === "auto") applyTheme(); };
+    if(mq.addEventListener) mq.addEventListener("change", onSysTheme);
+    else if(mq.addListener) mq.addListener(onSysTheme);
+  }
+}catch(e){}
+
 /* ---------- XP / стрик ---------- */
+function currentStreak(){
+  const tk = todayKey();
+  if(state.streak.last === tk || state.streak.last === yesterdayKey()) return +state.streak.count || 0;
+  return 0;
+}
 function renderTop(){
   const t = todayKey();
   if(state.xpDay !== t){ state.xpDay = t; state.xp = 0; }
-  let sc = 0;
-  if(state.streak.last === t || state.streak.last === yesterdayKey()) sc = state.streak.count;
+  const sc = currentStreak();
   $("#streakBadge").innerHTML = ico("flame") + `<span>${sc}</span>`;
   $("#hStreak").innerHTML = ico("flame") + `&nbsp;${sc}`;
+  const srsCount = $("#srsCount");
+  if(srsCount) srsCount.textContent = String(sc);
   $("#xpChip").innerHTML = ico("star") + `<span>${state.xp}/${state.goal} XP</span>`;
   const pct = Math.min(100, Math.round(state.xp / state.goal * 100));
   $("#miniFill").style.width = pct + "%";
@@ -72,6 +119,21 @@ function addXp(n){
   }
   save(); renderTop();
 }
+
+/* ---------- сеть: офлайн-баннер ---------- */
+let offlineNotice = false;
+function updateOfflineBar(offline, announce = true){
+  const bar = $("#offlineBar");
+  if(bar) bar.hidden = !offline;
+  if(offline){ offlineNotice = true; return; }
+  if(offlineNotice){
+    offlineNotice = false;
+    if(announce) toast("Соединение восстановлено");
+  }
+}
+window.addEventListener("offline", () => updateOfflineBar(true));
+window.addEventListener("online", () => updateOfflineBar(false));
+updateOfflineBar(navigator.onLine === false, false);
 
 /* ---------- TTS ----------
    Мобильные браузеры (iOS Safari / Android Chrome) «глотают» речь, если:
@@ -389,6 +451,7 @@ function trapFocus(modal, e){
 
 /* ---------- ТАБЫ ---------- */
 function goTab(name){
+  if(name !== "audio") clearSleepTimer();
   stopAllSpeech();
   $$("#tabs .tab").forEach(b => {
     const on = b.dataset.tab === name;
@@ -1189,6 +1252,58 @@ function setRate(v){
 }
 $$("#audioRateSeg .seg-btn").forEach(b => b.onclick = () => setRate(b.dataset.rate));
 
+/* Таймер сна: останавливает звук через 5 / 15 / 30 минут */
+let sleepTimer = null, sleepEnd = 0, sleepMinutes = 0;
+function fmtSleepLeft(ms){
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+function syncSleepUi(){
+  $$("#sleepSeg .seg-btn").forEach(b => {
+    const on = (+b.dataset.sleep || 0) === sleepMinutes;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const left = $("#sleepLeft");
+  if(!left) return;
+  if(sleepMinutes > 0 && sleepEnd){
+    left.hidden = false;
+    const c = $("#sleepClock");
+    if(c) c.textContent = fmtSleepLeft(sleepEnd - Date.now());
+  }else{
+    left.hidden = true;
+  }
+}
+function clearSleepTimer(){
+  if(sleepTimer){ clearInterval(sleepTimer); sleepTimer = null; }
+  sleepEnd = 0; sleepMinutes = 0;
+  syncSleepUi();
+}
+function expireSleepTimer(){
+  clearSleepTimer();
+  stopAllSpeech();
+  toast("Таймер сна: звук остановлен");
+}
+function tickSleep(){
+  if(!sleepEnd || sleepMinutes <= 0) return;
+  const rem = sleepEnd - Date.now();
+  if(rem <= 0){ expireSleepTimer(); return; }
+  const c = $("#sleepClock");
+  if(c) c.textContent = fmtSleepLeft(rem);
+  const left = $("#sleepLeft");
+  if(left) left.hidden = false;
+}
+function setSleepTimer(mins){
+  mins = Math.max(0, +mins || 0);
+  if(sleepTimer){ clearInterval(sleepTimer); sleepTimer = null; }
+  sleepEnd = 0; sleepMinutes = mins;
+  if(mins <= 0){ syncSleepUi(); return; }
+  sleepEnd = Date.now() + mins * 60000;
+  syncSleepUi();
+  sleepTimer = setInterval(tickSleep, 1000);
+}
+$$("#sleepSeg .seg-btn").forEach(b => b.onclick = () => setSleepTimer(b.dataset.sleep));
+
 /* Wake Lock: не даём экрану гаснуть, пока открыта вкладка «Аудио» */
 let wakeLock = null;
 async function syncWakeLock(on){
@@ -1213,6 +1328,7 @@ function renderAudio(){
   stopAllSpeech();
   $("#autoSpeakA").checked = state.autoSpeakA;
   syncRateUi();
+  syncSleepUi();
   fillAudioUnitSelect();
   const hints = {
     pimsleur: "Интервальное повторение: русская фраза → пауза — произнесите вслух → показ ответа → повтор через растущие интервалы внутри сессии.",
@@ -1508,13 +1624,19 @@ function dueCards(lang, theme){
   });
   return {due, fresh};
 }
+function themeCounts(lang){
+  const counts = {};
+  wordsOf(lang).forEach(w => { counts[w.t] = (counts[w.t] || 0) + 1; });
+  return counts;
+}
 function fillCardThemes(){
   const sel = $("#cardTheme");
   if(!sel) return;
   const cur = state.cardTheme || "";
-  sel.innerHTML = `<option value="">Все темы</option>` +
+  const counts = themeCounts(cLangC);
+  sel.innerHTML = `<option value="">Все темы (${wordsOf(cLangC).length})</option>` +
     wThemes.filter(t => wThemeName[cLangC] && wThemeName[cLangC][t])
-      .map(t => `<option value="${t}">${wThemeName[cLangC][t]}</option>`).join("");
+      .map(t => `<option value="${t}">${wThemeName[cLangC][t]} (${counts[t] || 0})</option>`).join("");
   const valid = wThemes.includes(cur) ? cur : "";
   if(valid !== cur){ state.cardTheme = valid; save(); }
   sel.value = valid;
@@ -1542,6 +1664,57 @@ function renderCardsStats(){
   if(cnt) cnt.textContent = "(" + Math.min(size, pool.length) + ")";
   const sb = $("#startSession");
   if(sb) sb.disabled = !pool.length;
+  renderForecast();
+}
+
+/* ---------- прогноз SRS на 7 дней ---------- */
+function srsForecast(lang, theme){
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  const start = d0.getTime();
+  const list = wordsOf(lang);
+  const allowed = theme
+    ? new Set(list.filter(w => w.t === theme).map(w => w.w))
+    : new Set(list.map(w => w.w));
+  const cards = state.srs[lang] || {};
+  const counts = [0,0,0,0,0,0,0];
+  Object.keys(cards).forEach(k => {
+    if(!allowed.has(k)) return;
+    const c = cards[k];
+    if(!c) return;
+    const day = Math.max(0, Math.floor(((+(c.due) || 0) - start) / 86400000));
+    if(day < 7) counts[day]++;
+  });
+  return counts;
+}
+function forecastLocale(){
+  const ui = (typeof getUiLang === "function") ? getUiLang() : "ru";
+  return ui === "zh" ? "zh-CN" : ui === "en" ? "en-US" : "ru-RU";
+}
+function forecastDayLabels(){
+  const locale = forecastLocale();
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  return Array.from({length:7}, (_, i) => {
+    if(i === 0) return (typeof window.t === "function") ? window.t("Сегодня") : "Сегодня";
+    try{ return new Date(d0.getTime() + i * 86400000).toLocaleDateString(locale, {weekday:"short"}); }
+    catch(e){ return String(i); }
+  });
+}
+function renderForecast(){
+  const bars = $("#srsBars");
+  if(!bars) return;
+  const counts = srsForecast(cLangC, state.cardTheme || "");
+  const max = Math.max(1, ...counts);
+  const labels = forecastDayLabels();
+  bars.innerHTML = counts.map((n, i) => {
+    const h = n ? Math.max(8, Math.round(n / max * 100)) : 0;
+    const label = esc(labels[i]);
+    return `<div class="fc-col${i === 0 ? " today" : ""}" aria-label="${label}: ${n}">` +
+      `<span class="fc-count${n ? "" : " zero"}">${n}</span>` +
+      `<span class="fc-track"><span class="fc-bar" style="height:${h}%"></span></span>` +
+      `<span class="fc-day">${label}</span></div>`;
+  }).join("");
+  const scEl = $("#srsCount");
+  if(scEl) scEl.textContent = String(currentStreak());
 }
 
 let srsUndo = [], srsStats = null;
@@ -2096,6 +2269,18 @@ function renderWords(){
     sw.disabled = !filtered.length;
     sw.innerHTML = `Учить выбранные <span class="cnt">(${n})</span>`;
   }
+  const ub = $("#unlearnTheme");
+  if(ub){
+    const th = $("#wordTheme").value;
+    let n = 0;
+    if(th){
+      const learnedMap = state.learned[wLang] || {};
+      n = list.filter(w => w.t === th && learnedMap[w.w]).length;
+    }
+    ub.hidden = n === 0;
+    const ubc = ub.querySelector(".cnt");
+    if(ubc) ubc.textContent = n ? `(${n})` : "";
+  }
 }
 
 let wordModalW = null, wordReturnFocus = null;
@@ -2115,7 +2300,7 @@ function renderWordModal(){
      <div class="wm-acts">
        <button class="btn" data-wa="speak"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Озвучить</button>
        <button class="btn ${learned ? "" : "primary"}" data-wa="learn">${learned ? "✗ Снять ✓" : "✓ Выучено"}</button>
-       <button class="btn ${inSrs ? "" : "primary"}" data-wa="add">${inSrs ? ico("layers","ic-sm") : ico("plus","ic-sm")}${inSrs ? "В колоде" : "В колоду"}</button>
+       <button class="btn ${inSrs ? "" : "primary"}" data-wa="add">${inSrs ? ico("x","ic-sm") : ico("plus","ic-sm")}${inSrs ? "Убрать из колоды" : "В колоду"}</button>
        <button class="btn primary" data-wa="study"><svg class="ic ic-sm"><use href="#i-play"/></svg>Учить слово</button>
      </div>`;
 }
@@ -2162,10 +2347,13 @@ $("#wordModalBody").onclick = e => {
       toast("✓ Отмечено выученным");
     }else toast("Снято");
   }else if(a === "add"){
-    if(!srsGet(wLang, key)){
+    if(srsGet(wLang, key)){
+      if(state.srs[wLang]) delete state.srs[wLang][key];
+      toast("Убрано из колоды SRS");
+    }else{
       srsPut(wLang, key, {s:0, e:2.5, due:Date.now()});
       toast("Добавлено в колоду SRS"); addXp(2);
-    }else toast("Уже в колоде");
+    }
   }else if(a === "study"){
     closeWordModal();
     goTab("cards");
@@ -2180,6 +2368,22 @@ $("#studyWords").onclick = () => {
   closeWordModal();
   goTab("cards");
   startSession(list);
+};
+$("#unlearnTheme").onclick = () => {
+  const th = $("#wordTheme").value;
+  if(!th) return;
+  const learnedMap = state.learned[wLang] || {};
+  const words = wordsOf(wLang).filter(w => w.t === th && learnedMap[w.w]);
+  if(!words.length) return;
+  const name = wThemeName[wLang][th] || th;
+  if(!confirm(`Снять отметку «выучено» у темы «${name}» (${words.length})? Карточки SRS этих слов тоже будут убраны.`)) return;
+  words.forEach(w => {
+    delete state.learned[wLang][w.w];
+    if(state.srs[wLang]) delete state.srs[wLang][w.w];
+  });
+  save();
+  renderWords(); renderCardsStats(); renderHome();
+  toast("Отметки темы сняты");
 };
 $("#randomWord").onclick = () => {
   const list = wordsOf(wLang);
@@ -2250,8 +2454,11 @@ function setLearnLang(lang){
   aUnit = "all"; hearQ = []; hearI = 0; wLimit = W_PAGE;
   fillAudioUnitSelect();
   const wt = $("#wordTheme");
-  if(wt) wt.innerHTML = `<option value="">Все темы</option>` +
-    wThemes.map(t => `<option value="${t}">${wThemeName[lang][t]}</option>`).join("");
+  if(wt){
+    const counts = themeCounts(lang);
+    wt.innerHTML = `<option value="">Все темы (${wordsOf(lang).length})</option>` +
+      wThemes.map(t => `<option value="${t}">${wThemeName[lang][t]} (${counts[t] || 0})</option>`).join("");
+  }
   fillCardThemes();
   if($("#panel-audio").classList.contains("active")) renderAudio();
   if($("#panel-cards").classList.contains("active")) renderCardsStats();
@@ -2790,6 +2997,8 @@ $$("#cardShowSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.
 $$("#cardTestSeg .seg-btn").forEach(x => x.classList.toggle("active", x.dataset.test === state.cardTest));
 syncCardSetup();
 $("#autoSpeak").checked = state.autoSpeak;
+applyTheme();
+syncThemeUi();
 syncUiLang();
 setLearnLang(state.lang);
 renderTop();
