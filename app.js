@@ -282,8 +282,62 @@ function similarity(a,b){
 
 /* ---------- Утилиты ---------- */
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-/* словарь по языку курса */
-function wordsOf(lang){ return lang === "ar" ? AR_WORDS : lang === "en" ? EN_WORDS : ZH_WORDS; }
+/* ---------- локализация учебных материалов (content-i18n.js) ----------
+   Переводы материалов (слова, грамматика, глоссы диалогов/фраз/примеров)
+   используются, когда язык интерфейса не русский и не совпадает с языком
+   курса. Иначе возвращаются исходные русские данные. */
+function contentTl(lang){
+  const ui = (typeof getUiLang === "function") ? getUiLang() : "ru";
+  if(ui === "ru" || ui === lang) return null;
+  if(typeof CONTENT_I18N === "undefined" || !CONTENT_I18N.units) return null;
+  return (CONTENT_I18N.units[lang] && CONTENT_I18N.units[lang][ui]) ? ui : null;
+}
+/* ключ контента для сессий (аудио/речь): зависит от языка курса и перевода */
+function contentKey(lang){ return lang + "|" + (contentTl(lang) || "ru"); }
+/* словарь по языку курса (копии слов с локализованным переводом .ru) */
+const _wordsCache = {};
+function wordsRaw(lang){ return lang === "ar" ? AR_WORDS : lang === "en" ? EN_WORDS : ZH_WORDS; }
+function wordsOf(lang){
+  const raw = wordsRaw(lang);
+  const tl = contentTl(lang);
+  if(!tl) return raw;
+  const key = lang + "|" + tl;
+  if(!_wordsCache[key])
+    _wordsCache[key] = raw.map(w => (w[tl] ? Object.assign({}, w, {ru: w[tl]}) : w));
+  return _wordsCache[key];
+}
+/* юниты по языку курса (копии с локализованными заметками/глоссами) */
+const _unitsCache = {};
+function unitsOf(lang){
+  const raw = UNITS[lang] || [];
+  const tl = contentTl(lang);
+  if(!tl) return raw;
+  const key = lang + "|" + tl;
+  if(_unitsCache[key]) return _unitsCache[key];
+  return (_unitsCache[key] = raw.map(u => {
+    const m = u.i18n && u.i18n[tl];
+    if(!m) return u;
+    return Object.assign({}, u, {
+      grammar: u.grammar.map((g, gi) => {
+        const mg = (m.grammar || [])[gi] || {};
+        return Object.assign({}, g, {
+          t: mg.t != null ? mg.t : g.t,
+          note: mg.note != null ? mg.note : g.note,
+          ex: g.ex.map((e, ei) => [e[0], (mg.ex && mg.ex[ei] != null) ? mg.ex[ei] : e[1]]),
+        });
+      }),
+      dialogue: u.dialogue.map((e, ei) => [e[0], (m.dialogue && m.dialogue[ei] != null) ? m.dialogue[ei] : e[1]]),
+      phrases: u.phrases.map((e, ei) => [(m.phrases && m.phrases[ei] != null) ? m.phrases[ei] : e[0], e[1]]),
+    });
+  }));
+}
+/* практические задания (PRACTICE) с локализацией */
+function practiceOf(lang){
+  const tl = contentTl(lang);
+  if(tl && typeof PRACTICE_I18N !== "undefined" && PRACTICE_I18N[lang] && PRACTICE_I18N[lang][tl])
+    return PRACTICE_I18N[lang][tl];
+  return PRACTICE[lang] || [];
+}
 /* названия языков для интерфейса */
 const LANG_NAME = { zh:"Китайский", ar:"Арабский", en:"Английский" };
 const LANG_NAME_LOWER = { zh:"китайский", ar:"арабский", en:"английский" };
@@ -346,14 +400,14 @@ function setStage(lang, uid, i, v = true){
 }
 function nextLessonRef(lang){
   lang = lang || state.lang;
-  for(const u of (UNITS[lang] || [])){
+  for(const u of unitsOf(lang)){
     const st = uStages(lang, u.id);
     const i = st.findIndex(x => !x);
     if(i >= 0) return {lang, uid:u.id, stage:i};
   }
   return null;
 }
-function findUnit(lang, uid){ return UNITS[lang].find(u => u.id === uid); }
+function findUnit(lang, uid){ return unitsOf(lang).find(u => u.id === uid); }
 
 /* уровни курса: по 4 юнита — от базы к свободному разговору */
 const LEVELS = [
@@ -363,7 +417,7 @@ const LEVELS = [
 ];
 
 function renderCourse(){
-  const units = UNITS[cLang];
+  const units = unitsOf(cLang);
   const done = units.filter(u => uStages(cLang, u.id).every(Boolean)).length;
   $("#courseFill").style.width = (done / units.length * 100) + "%";
   $("#courseCaption").textContent = `${done} из ${units.length} юнитов пройдено · урок = 5 этапов с проверкой`;
@@ -400,7 +454,8 @@ function renderCourse(){
   $$("#unitsList .unit").forEach(el => el.onclick = () => {
     const ui = +el.dataset.i;
     if(!unitUnlocked(cLang, ui)){
-      toast(`Юнит ${UNITS[cLang][ui].n} откроется после прохождения юнита ${UNITS[cLang][ui].n - 1}`);
+      const lu = unitsOf(cLang)[ui];
+      toast(`Юнит ${lu.n} откроется после прохождения юнита ${lu.n - 1}`);
       return;
     }
     openLesson(cLang, el.dataset.uid);
@@ -409,7 +464,7 @@ function renderCourse(){
 /* юниты открываются по очереди: N+1 — после закрытия всех 5 этапов юнита N */
 function unitUnlocked(lang, i){
   if(i <= 0) return true;
-  return uStages(lang, UNITS[lang][i - 1].id).every(Boolean);
+  return uStages(lang, unitsOf(lang)[i - 1].id).every(Boolean);
 }
 
 $$("#courseLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
@@ -637,8 +692,9 @@ function buildDialogueQs(u, lang){
 
 /* ---- итог урока ---- */
 function renderLessonSummary(body, lang, u){
-  const idx = UNITS[lang].findIndex(x => x.id === u.id);
-  const next = UNITS[lang][idx + 1];
+  const units = unitsOf(lang);
+  const idx = units.findIndex(x => x.id === u.id);
+  const next = units[idx + 1];
   body.innerHTML = `
     <div class="quiz-card">
       <div class="pims-done"><svg class="ic"><use href="#i-check-circle"/></svg>Юнит ${u.n} пройден!</div>
@@ -991,14 +1047,15 @@ let tSession = null, tKey = "";
 let eKey = "", eSeen = new Set(), eDone = new Set();
 
 function collectPhrases(lang, unitId){
-  const units = unitId === "all" ? UNITS[lang] : UNITS[lang].filter(u => u.id === unitId);
+  const list = unitsOf(lang);
+  const units = unitId === "all" ? list : list.filter(u => u.id === unitId);
   const out = [];
   units.forEach(u => u.phrases.forEach(p => out.push({ru:p[0], t:p[1], uid:u.id})));
   return out;
 }
 function fillAudioUnitSelect(){
   $("#audioUnit").innerHTML = `<option value="all">Все юниты</option>` +
-    UNITS[aLang].map(u => `<option value="${u.id}">Юнит ${u.n}: ${u.title}</option>`).join("");
+    unitsOf(aLang).map(u => `<option value="${u.id}">Юнит ${u.n}: ${u.title}</option>`).join("");
   $("#audioUnit").value = aUnit;
 }
 $$("#audioLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
@@ -1027,7 +1084,7 @@ function renderAudio(){
 
 /* ---- Pimsleur: Graduated Interval Recall ---- */
 function startPimsleur(area){
-  const key = aLang + "|" + aUnit;
+  const key = contentKey(aLang) + "|" + aUnit;
   // возврат на вкладку «Аудио» — продолжаем незаконченную сессию, а не начинаем заново
   if(pKey === key && pStats && !pStats.finished && pCur){
     area.innerHTML = `<div class="card" id="pimsCard"></div>`;
@@ -1120,7 +1177,10 @@ function pGrade(g){
 /* ---- Glossika Explore: пары ---- */
 function renderExplore(area){
   const ph = collectPhrases(aLang, aUnit);
-  const key = aLang + "|" + aUnit;
+  const tl = contentTl(aLang) || "ru";            // язык перевода-глоссы (ru/en/zh)
+  const glossTag = tl === "en" ? "EN" : tl === "zh" ? "中文" : "RU";
+  const glossTitle = tl === "en" ? "in English" : tl === "zh" ? "中文" : "по-русски";
+  const key = contentKey(aLang) + "|" + aUnit;
   if(eKey !== key){ eKey = key; eSeen = new Set(); }   // отметки «прослушано» переживают переключения
   const done = eDone.has(key);
   area.innerHTML = `
@@ -1132,12 +1192,12 @@ function renderExplore(area){
           <div class="exp-ru">${p.ru}</div>
           <div class="exp-t ${aLang}">${p.t}</div>
           <button class="speak" data-say="${p.t.replace(/"/g,"&quot;")}"><svg class="ic"><use href="#i-volume"/></svg></button>
-          <button class="speak" data-say="${p.ru.replace(/"/g,"&quot;")}" data-ru="1" title="по-русски">RU</button>
+          <button class="speak" data-say="${p.ru.replace(/"/g,"&quot;")}" data-gloss="${tl}" title="${glossTitle}">${glossTag}</button>
         </div>`).join("")}</div>
     </div>`;
   area.querySelectorAll(".exp-row").forEach(row => row.onclick = e => {
     const b = e.target.closest(".speak");
-    if(b){ speak(b.dataset.say, b.dataset.ru ? "ru" : aLang); return; }
+    if(b){ speak(b.dataset.say, b.dataset.gloss || aLang); return; }
     const i = +row.dataset.i;
     if(!eSeen.has(i)){
       eSeen.add(i); row.classList.add("seen");
@@ -1156,7 +1216,7 @@ function renderExplore(area){
 
 /* ---- Glossika Train: 5 фраз × 5 репов + диктовка ---- */
 function startTrain(area){
-  const key = aLang + "|" + aUnit;
+  const key = contentKey(aLang) + "|" + aUnit;
   // возврат на вкладку — продолжаем незаконченную тренировку
   if(key === tKey && tSession && !tSession.finished && tSession.i < tSession.q.length){
     area.innerHTML = `<div class="card" id="trainCard"></div>`;
@@ -1442,7 +1502,7 @@ document.addEventListener("keydown", e => {
 /* ============================================================
    РЕЧЬ: слушай и говори · роль-плей · монологи + диктофон
 ============================================================ */
-let sLang = "zh", sMode = "hear", hearQ = [], hearI = 0, roleUnitId = null;
+let sLang = "zh", sMode = "hear", hearQ = [], hearI = 0, roleUnitId = null, hearKey = "";
 
 $$("#speakLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
 $$("#speakModeSeg .seg-btn").forEach(b => b.onclick = () => {
@@ -1455,6 +1515,8 @@ function renderSpeak(){
   const area = $("#speakArea");
   if(sMode === "hear"){
     $("#speakHint").textContent = "Слушайте фразу → повторите вслух → сверьтесь с показом → проверьте распознаванием речи.";
+    const hk = contentKey(sLang);
+    if(hearKey !== hk){ hearKey = hk; hearQ = []; hearI = 0; }
     if(!hearQ.length){
       hearQ = shuffle(collectPhrases(sLang, "all")).slice(0, 6);
       hearI = 0;
@@ -1521,12 +1583,13 @@ function drawHear(area){
 }
 
 function drawRole(area){
-  if(!roleUnitId || !findUnit(sLang, roleUnitId)) roleUnitId = UNITS[sLang][0].id;
+  const sUnits = unitsOf(sLang);
+  if(!roleUnitId || !findUnit(sLang, roleUnitId)) roleUnitId = sUnits[0].id;
   const u = findUnit(sLang, roleUnitId);
   area.innerHTML = `
     <div class="card">
       <div class="role-bar">
-        <select id="roleUnit">${UNITS[sLang].map(x =>
+        <select id="roleUnit">${sUnits.map(x =>
           `<option value="${x.id}" ${x.id === roleUnitId ? "selected" : ""}>Юнит ${x.n}: ${x.title}</option>`).join("")}</select>
         <button class="btn" id="rolePlayAll"><svg class="ic"><use href="#i-play"/></svg>Диалог целиком</button>
       </div>
@@ -1551,7 +1614,7 @@ function drawRole(area){
 function drawMono(area){
   area.innerHTML = `
     <div class="card">
-      <div class="practice-list">${PRACTICE[sLang].map((t,i) => `
+      <div class="practice-list">${practiceOf(sLang).map((t,i) => `
         <div class="prac"><span class="prac-n">${i+1}</span><span>${t}</span>
           <button class="prac-say" title="Пример"><svg class="ic"><use href="#i-volume"/></svg></button>
           <button class="btn mini rec-inline"><svg class="ic"><use href="#i-mic"/></svg></button></div>`).join("")}</div>
@@ -1713,7 +1776,7 @@ function dueTotal(lang){
 }
 /* ---------- маршрут: 4 шага к разговорному уровню ---------- */
 function roadmapState(){
-  const lang = state.lang, units = UNITS[lang];
+  const lang = state.lang, units = unitsOf(lang);
   const unitsDone = units.filter(u => uStages(lang, u.id).every(Boolean)).length;
   return {
     done: [
@@ -1770,7 +1833,7 @@ function renderHome(){
   const h = new Date().getHours();
   $("#hGreet").textContent = h < 6 ? "Доброй ночи!" : h < 12 ? "Доброе утро!" : h < 18 ? "Добрый день!" : "Добрый вечер!";
 
-  const lang = state.lang, units = UNITS[lang];
+  const lang = state.lang, units = unitsOf(lang);
   const done = units.filter(u => uStages(lang, u.id).every(Boolean)).length;
   $("#hUnits").textContent = `${done}/${units.length}`;
   $("#hUnitsLabel").textContent = lang === "ar" ? "юнитов араб." : lang === "en" ? "юнитов англ." : "юнитов кит.";
@@ -1888,7 +1951,7 @@ function finishOnboard(dest){
   $("#goalSel").value = String(state.goal);
   if(dest === "lesson"){
     goTab("course");
-    const first = UNITS[state.lang][0];
+    const first = unitsOf(state.lang)[0];
     if(first) openLesson(state.lang, first.id, 0);
   }else{
     goTab("home");
@@ -2158,7 +2221,27 @@ function syncUiLang(){
 $$("#uiLangSeg .seg-btn").forEach(b => b.onclick = () => {
   if(typeof setUiLang === "function") setUiLang(b.dataset.ualang);
 });
-document.addEventListener("uilang", syncUiLang);
+/* смена языка интерфейса: обновляем активный раздел с учебными материалами */
+function onUiLangChange(){
+  syncUiLang();
+  stopAllSpeech();
+  if($("#panel-course").classList.contains("active")){
+    if(cur) renderStage(); else renderCourse();
+  }
+  if($("#panel-audio").classList.contains("active")) renderAudio();
+  if($("#panel-cards").classList.contains("active")){
+    renderCardsStats();
+    if(!$("#flashWrap").hidden){
+      const fresh = wordsOf(cLangC);
+      queue = queue.map(x => fresh.find(y => y.w === x.w) || x);
+      showCard();
+    }
+  }
+  if($("#panel-speak").classList.contains("active")) renderSpeak();
+  if($("#panel-dict").classList.contains("active")) renderWords();
+  renderHome();
+}
+document.addEventListener("uilang", onUiLangChange);
 
 /* проверка звука: по фразе на каждый язык курса — с реальным определением старта */
 const ttsTestBtn = $("#ttsTest");

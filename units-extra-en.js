@@ -26,7 +26,7 @@ UNITS.en.push(
 { id:"en10", n:10, title:"Работа и учёба", goal:"Рассказать о работе, занятиях и расписании",
   vocab:["work","job","office","colleague","boss","manager","meeting","project","salary","class","lesson","homework","exam","university","student","teacher"],
   grammar:[
-    {t:"Простое настоящее: работать, учиться", note:"I work (я работаю), he works (он работает) — к he/she добавляем -s. Так говорим о работе и учёбе в целом, не только сегодня.",
+    {t:"Present Simple: работать, учиться", note:"I work (я работаю), he works (он работает) — к he/she добавляем -s. Так говорим о работе и учёбе в целом, не только сегодня.",
      ex:[["I work in a small office.","Я работаю в маленьком офисе."],["She works with her colleagues.","Она работает со своими коллегами."]]},
     {t:"Расписание: at, on, in", note:"at — для времени (at nine = в девять), on — для дней (on Friday = в пятницу), in — для месяцев и годов (in May = в мае).",
      ex:[["The lesson starts at nine.","Урок начинается в девять."],["We have an exam on Friday.","У нас экзамен в пятницу."]]}

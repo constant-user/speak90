@@ -19,8 +19,8 @@
     "Не найдены голоса:": "No voices found:",
     "установите их в настройках телефона": "install them in your phone settings",
     "Голоса ещё загружаются — повторите через минуту": "Voices are still loading — retry in a minute",
-    "Учебные материалы (переводы слов, грамматика, глоссы диалогов) остаются на русском — меняется только интерфейс.":
-      "Study materials (word translations, grammar, dialogue glosses) stay in Russian — only the interface changes.",
+    "Учебные материалы (переводы слов, грамматика, глоссы диалогов) переводятся на язык интерфейса, если он не совпадает с языком курса.":
+      "Study materials (word translations, grammar, dialogue glosses) are translated into the interface language when it differs from the course language.",
     "Интерфейс:": "Interface:",
     "Главная": "Home",
     "Курс": "Course",
@@ -86,6 +86,7 @@
     "Позвонить, попросить и назначить встречу": "Call, ask and set up a meeting",
 
     /* ---------- главная ---------- */
+    "Подбираем следующий шаг…": "Choosing your next step…",
     "Продолжайте курс — и здесь появится следующий шаг": "Continue the course — your next step will appear here",
     "дней подряд": "day streak",
     "XP сегодня": "XP today",
@@ -224,6 +225,7 @@
     "Повтор": "Rep",
     "Фраза": "Phrase",
     "Фраз показано:": "Phrases shown:",
+    "повторов": "repeats",
     "интервалов на фразу": "intervals per phrase",
     "прослушано": "listened",
     "отработано": "practiced",
@@ -280,6 +282,7 @@
     "Запишите речь, прослушайте и сравните с эталонной озвучкой. Записи хранятся в браузере.":
       "Record your speech, listen back and compare with the model audio. Recordings are stored in the browser.",
     "Записать": "Record",
+    "Записать свою речь": "Record your speech",
     "Стоп": "Stop",
     "Слушать": "Play",
     "Удалить": "Delete",
@@ -442,6 +445,7 @@
     "юнитов пройдено": "units completed",
     "этап пройден": "stage passed",
     "Этап пройден": "Stage passed",
+    "Этап пройден — можно перейти дальше": "Stage passed — you can move on",
     "Этап закрыт заново": "Stage completed again",
     "этап закрыт": "stage completed",
     "XP за урок": "XP per lesson",
@@ -485,9 +489,9 @@
     "часов": "hours",
     "минут": "minutes",
     "Интервальное повторение: русская фраза → пауза — произнесите вслух → показ ответа → повтор через растущие интервалы внутри сессии.":
-      "Spaced repetition: Russian phrase → pause — say it aloud → reveal the answer → repeat at growing intervals within the session.",
+      "Spaced repetition: translation phrase → pause — say it aloud → reveal the answer → repeat at growing intervals within the session.",
     "Слушайте пары «русский → целевой» для распознавания на слух. Тап — озвучка.":
-      "Listen to “Russian → target” pairs to train listening recognition. Tap for audio.",
+      "Listen to “translation → target language” pairs to train listening recognition. Tap for audio.",
     "5 фраз × 5 повторов — вспоминайте до показа; 5-й повтор — диктовка на слух.":
       "5 phrases × 5 reps — recall before the reveal; the 5th rep is listening dictation.",
     "Выберите юнит, слушайте реплики и записывайте свои.":

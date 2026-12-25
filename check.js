@@ -1,6 +1,6 @@
 const fs = require('fs');
 const extraUnits = fs.readdirSync('.').filter(f => /^units-extra-[a-z]+\.js$/.test(f)).sort();
-['app.js','data.js','units.js','i18n.js','i18n-en.js','sw.js','build-vocab.js', ...extraUnits].forEach(f => {
+['app.js','data.js','units.js','i18n.js','i18n-en.js','content-i18n.js','sw.js','build-vocab.js', ...extraUnits].forEach(f => {
   try{ new Function(fs.readFileSync(f,'utf8')); console.log('OK syntax', f); }
   catch(e){ console.log('FAIL', f, e.message); process.exitCode = 1; }
 });
@@ -141,6 +141,90 @@ if(fs.existsSync('i18n-en.js') && dm){
     }catch(e){ fail('i18n-en: parse', e.message); }
   }
 }
+// content-i18n: переводы учебных материалов (слова, грамматика, диалоги, фразы, PRACTICE)
+if(!fs.existsSync('content-i18n.js')) fail('content-i18n.js missing');
+else{
+  const cg = {};
+  try{
+    new Function('g', [
+      fs.readFileSync('data.js','utf8'),
+      fs.existsSync('vocab.js') ? fs.readFileSync('vocab.js','utf8') : '',
+      ...unitFiles.map(f => fs.readFileSync(f,'utf8')),
+      fs.readFileSync('content-i18n.js','utf8'),
+      'g.CONTENT_I18N=CONTENT_I18N;g.PRACTICE_I18N=PRACTICE_I18N;g.UNITS=UNITS;g.ZH=ZH_WORDS;g.AR=AR_WORDS;g.EN=(typeof EN_WORDS!=="undefined"?EN_WORDS:[]);g.PRACTICE=PRACTICE;'
+    ].join('\n'))(cg);
+  }catch(e){ fail('content-i18n: load/parse', e.message); }
+  if(cg.CONTENT_I18N){
+    const CI = cg.CONTENT_I18N, PI = cg.PRACTICE_I18N || {};
+    if(CYR.test(JSON.stringify(CI))) fail('content-i18n: cyrillic leaked into CONTENT_I18N');
+    if(CYR.test(JSON.stringify(PI))) fail('content-i18n: cyrillic leaked into PRACTICE_I18N');
+    const CI_TARGETS = { zh:['en'], ar:['en','zh'], en:['zh'] };
+    const strictOk = (tl, s) => {
+      s = String(s == null ? '' : s).trim();
+      if(!s || CYR.test(s)) return false;
+      if(tl === 'en') return /[A-Za-z]/.test(s) && !ARB.test(s) && !CJK.test(s);
+      return CJK.test(s) && !ARB.test(s);
+    };
+    const textOk = (tl, s) => {
+      s = String(s == null ? '' : s).trim();
+      if(!s || CYR.test(s)) return false;
+      return tl === 'en' ? /[A-Za-z]/.test(s) : CJK.test(s);
+    };
+    const wordSrc = { zh: cg.ZH, ar: cg.AR, en: cg.EN };
+    for(const c of ['zh','ar','en']){
+      for(const tl of CI_TARGETS[c]){
+        const cm = CI.units && CI.units[c] && CI.units[c][tl];
+        if(!cm){ fail('content-i18n: no units for', c, tl); }
+        else cg.UNITS[c].forEach(u => {
+          const m = cm[u.id];
+          if(!m){ fail('content-i18n: missing unit', c, tl, u.id); return; }
+          if(!u.i18n || !u.i18n[tl]) fail('content-i18n: IIFE unit i18n missing', c, tl, u.id);
+          if(!Array.isArray(m.grammar) || m.grammar.length !== u.grammar.length) fail('content-i18n: grammar len', c, tl, u.id);
+          else u.grammar.forEach((gr, gi) => {
+            const mg = m.grammar[gi];
+            if(!mg){ fail('content-i18n: missing grammar', c, tl, u.id, gi); return; }
+            if(!textOk(tl, mg.t)) fail('content-i18n: grammar title bad', c, tl, u.id, gi, String(mg.t).slice(0,40));
+            if(!textOk(tl, mg.note)) fail('content-i18n: grammar note bad', c, tl, u.id, gi, String(mg.note).slice(0,40));
+            if(!Array.isArray(mg.ex) || mg.ex.length !== gr.ex.length) fail('content-i18n: ex len', c, tl, u.id, gi);
+            else mg.ex.forEach((x, xi) => {
+              if(!strictOk(tl, x)) fail('content-i18n: ex bad', c, tl, u.id, gi, xi, String(x).slice(0,40));
+              if(x === gr.ex[xi][0]) fail('content-i18n: ex untranslated', c, tl, u.id, gi, xi);
+            });
+          });
+          const chkPair = (name, srcArr, trArr, srcIdx) => {
+            if(!Array.isArray(trArr) || trArr.length !== srcArr.length){ fail('content-i18n: '+name+' len', c, tl, u.id); return; }
+            trArr.forEach((x, i) => {
+              if(!strictOk(tl, x)) fail('content-i18n: '+name+' bad', c, tl, u.id, i, String(x).slice(0,40));
+              if(x === srcArr[i][srcIdx]) fail('content-i18n: '+name+' untranslated', c, tl, u.id, i);
+            });
+          };
+          chkPair('dialogue', u.dialogue, m.dialogue, 0);
+          chkPair('phrases', u.phrases, m.phrases, 1);
+        });
+        const wm = CI.words && CI.words[c] && CI.words[c][tl];
+        if(!wm) fail('content-i18n: no words for', c, tl);
+        else{
+          wordSrc[c].forEach(w => {
+            if(!Object.prototype.hasOwnProperty.call(wm, w.w)) fail('content-i18n: missing word', c, tl, w.w);
+            else if(!strictOk(tl, wm[w.w])) fail('content-i18n: bad word value', c, tl, w.w, String(wm[w.w]).slice(0,40));
+            if(w[tl] !== wm[w.w]) fail('content-i18n: IIFE word not attached', c, tl, w.w);
+          });
+          const extra = Object.keys(wm).filter(k => !wordSrc[c].some(w => w.w === k));
+          if(extra.length) fail('content-i18n: extra words', c, tl, extra.slice(0,3).join(', '));
+        }
+        const pm = PI[c] && PI[c][tl];
+        if(!Array.isArray(pm) || !pm.length) fail('content-i18n: no practice', c, tl);
+        else{
+          if(pm.length !== cg.PRACTICE[c].length) fail('content-i18n: practice len', c, tl);
+          pm.forEach((x, i) => {
+            if(!textOk(tl, x)) fail('content-i18n: practice bad', c, tl, i, String(x).slice(0,40));
+            if(x === cg.PRACTICE[c][i]) fail('content-i18n: practice untranslated', c, tl, i);
+          });
+        }
+      }
+    }
+  }
+}
 // HTML: статические id, к которым app.js обращается при загрузке
 const html = fs.readFileSync('index.html', 'utf8');
 // i18n: подключён до app.js
@@ -151,6 +235,16 @@ else if(appPos >= 0 && i18nPos > appPos) fail('index.html: i18n.js must load bef
 const i18nEnPos = html.indexOf('src="i18n-en.js"');
 if(i18nEnPos < 0) fail('index.html: i18n-en.js not included');
 else if(i18nPos >= 0 && i18nEnPos < i18nPos) fail('index.html: i18n-en.js must load after i18n.js');
+// content-i18n: после всех units*.js и до i18n.js / app.js; подключён в sw.js
+const contentPos = html.indexOf('src="content-i18n.js"');
+if(contentPos < 0) fail('index.html: content-i18n.js not included');
+else{
+  const unitPos = Math.max(...unitFiles.map(f => html.indexOf('src="' + f + '"')));
+  if(unitPos >= 0 && contentPos < unitPos) fail('index.html: content-i18n.js must load after units*.js');
+  if(i18nPos >= 0 && contentPos > i18nPos) fail('index.html: content-i18n.js must load before i18n.js');
+  if(appPos >= 0 && contentPos > appPos) fail('index.html: content-i18n.js must load before app.js');
+}
+if(!sw.includes('"./content-i18n.js"')) fail('sw.js: content-i18n.js missing from ASSETS');
 const app = fs.readFileSync('app.js', 'utf8');
 const dyn = new Set(['toast','playAll','quizPlay','quizFb','quizInput','quizCheck','quizRes','quizNext','quizRetry',
  'pimsCard','pimsAgain','pimsTimer','pimsReveal','pimsAnswer','pimsSay','expCount','expDone','trainCard','trainAgain',

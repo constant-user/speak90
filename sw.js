@@ -1,7 +1,7 @@
 /* Service Worker: офлайн-кэш для PWA
    ВАЖНО: после изменения app.js/data.js/units.js/styles.css/index.html
    поднимай CACHE на следующий номер — иначе SW будет отдавать старый кэш. */
-const CACHE = "speak90-v10";
+const CACHE = "speak90-v12";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const ASSETS = [
   "./units-extra-zh.js",
   "./units-extra-ar.js",
   "./units-extra-en.js",
+  "./content-i18n.js",
   "./manifest.json",
   "./icons/favicon.svg",
   "./icons/icon-192.png",
