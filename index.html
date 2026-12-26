@@ -138,6 +138,14 @@
     <div class="mini-stat"><b id="hDue">0</b><span>повторений сегодня</span></div>
   </div>
 
+  <div class="card week-card" id="weekCard">
+    <div class="week-head">
+      <span class="week-title"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Активность за 7 дней</span>
+      <span class="week-sum" id="weekSum"></span>
+    </div>
+    <div class="week-bars" id="weekBars" role="group" aria-label="Активность за 7 дней"></div>
+  </div>
+
   <div class="card roadmap-card">
     <h3><svg class="ic"><use href="#i-target"/></svg>Путь к разговорному уровню</h3>
     <ol class="roadmap" id="roadmap">
@@ -270,6 +278,7 @@
       <button class="seg-btn active" data-deck="all">Всё</button>
       <button class="seg-btn" data-deck="due">К повторению</button>
       <button class="seg-btn" data-deck="new">Новые</button>
+      <button class="seg-btn" data-deck="mistakes">Ошибки</button>
     </div>
     <div class="cards-filters">
       <select id="cardTheme" title="Тема слов" aria-label="Тема слов"></select>
@@ -381,10 +390,12 @@
       <option value="status">Сначала новые</option>
     </select>
     <label class="chk"><input type="checkbox" id="onlyNew"> только неизученные</label>
+    <label class="chk"><input type="checkbox" id="onlyMistakes"> только ошибки</label>
     <span class="word-count" id="wordCount"></span>
     <div class="dict-actions">
       <button class="btn primary" id="studyWords">Учить выбранные</button>
       <button class="btn" id="randomWord"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Случайное слово</button>
+      <button class="btn ghost" id="resetDictFilters" hidden><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg>Сбросить фильтры</button>
       <button class="btn ghost" id="unlearnTheme" hidden><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg>Снять ✓ у темы <span class="cnt"></span></button>
     </div>
   </div>

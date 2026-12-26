@@ -1367,3 +1367,37 @@ body{
 }
 .offline-bar .ic{width:17px;height:17px;flex:0 0 auto;color:var(--gold)}
 [data-theme="light"] .offline-bar{border-color:rgba(148,98,0,.28)}
+
+/* ============ ГЛАВНАЯ: АКТИВНОСТЬ ЗА 7 ДНЕЙ ============ */
+.week-card{padding:14px 16px}
+.week-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
+.week-title{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-2)}
+.week-title .ic{width:15px;height:15px;color:var(--accent-text)}
+.week-sum{font-size:12.5px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}
+.week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end}
+.week-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.week-val{font-size:11px;font-weight:600;line-height:1;color:var(--text-2);font-variant-numeric:tabular-nums}
+.week-val.zero{color:var(--text-3);opacity:.65;font-weight:500}
+.week-track{
+  width:100%;max-width:36px;height:44px;display:flex;align-items:flex-end;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:7px;overflow:hidden;
+}
+.week-bar{display:block;width:100%;background:linear-gradient(180deg,var(--accent-hover),var(--accent));border-radius:4px 4px 0 0}
+.week-col.today .week-track{border-color:rgba(99,102,241,.4);background:var(--accent-soft)}
+.week-col.today .week-val{color:var(--accent-text)}
+.week-day{font-size:10.5px;line-height:1.2;color:var(--text-3);white-space:nowrap}
+.week-col.today .week-day{color:var(--accent-text);font-weight:600}
+@media(max-width:760px){
+  .week-bars{gap:4px}
+  .week-track{height:36px}
+}
+
+/* ============ СЛОВАРЬ: ПУСТОЕ СОСТОЯНИЕ И КАРТОЧКА СЛОВА ============ */
+.words-empty{
+  grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:28px 16px;text-align:center;border:1px dashed var(--border);
+  border-radius:var(--r);color:var(--text-2);
+}
+.words-empty b{font-size:15px;font-weight:600}
+.words-empty .muted{font-size:13px;line-height:1.4}
+.wm-acts .wm-study{grid-column:1/-1}

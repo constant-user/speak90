@@ -606,6 +606,13 @@
     "Отметки темы сняты": "Theme checkmarks cleared",
     "Нет сети — занимайтесь офлайн, прогресс сохранится на устройстве": "No connection — study offline, your progress is saved on this device",
     "Соединение восстановлено": "Connection restored",
+    "Активность за 7 дней": "7-day activity",
+    "XP за 7 дней": "7-day XP",
+    "ошибок:": "mistakes:",
+    "только ошибки": "mistakes only",
+    "Сбросить фильтры": "Reset filters",
+    "Попробуйте изменить запрос или сбросить фильтры": "Try changing your query or resetting the filters",
+    "Сессия карточек восстановлена": "Card session restored",
   };
   if (typeof window.__i18nAdd === "function") window.__i18nAdd("en", DICT_EN);
   else window.__pendingEnDict = DICT_EN;

@@ -13,18 +13,21 @@ const LS = {
   set(k, v){ try{ localStorage.setItem("s90_"+k, JSON.stringify(v)); }catch(e){ /* приватный режим / квота — молча продолжаем */ } },
 };
 
-function todayKey(){
-  const d = new Date();
+function dayKey(d){
+  d = d || new Date();
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
+function todayKey(){ return dayKey(new Date()); }
 function yesterdayKey(){
-  const d = new Date(Date.now() - 86400000);
-  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return dayKey(d);
 }
 
 const STATE_KEYS = ["xpDay","xp","goal","streak","learned","srs","audioSrs","units",
                     "notes","autoSpeak","autoSpeakA","cardShow","cardTest","rate","lang",
-                    "cardDeck","cardSize","cardTheme","lastStage","lastTest","theme"];
+                    "cardDeck","cardSize","cardTheme","lastStage","lastTest","theme","history",
+                    "cardSession"];
 
 let state = {
   xpDay: LS.get("xpDay",""), xp: LS.get("xp",0), goal: LS.get("goal",100),
@@ -46,6 +49,8 @@ let state = {
   lastStage: LS.get("lastStage",null),      // последнее место в уроке: {lang, uid, stage}
   lastTest: LS.get("lastTest",null),        // последний тест: {lang, uid, wrong:[], ...}
   theme: LS.get("theme","dark"),            // тема интерфейса: dark / light / auto
+  history: LS.get("history",{}),            // XP по дням: {"YYYY-MM-DD": number}
+  cardSession: LS.get("cardSession",null),   // активная сессия карточек: {lang, words, idx, stats}
 };
 function save(){ STATE_KEYS.forEach(k => LS.set(k, state[k])); }
 
@@ -113,6 +118,8 @@ function addXp(n){
   const t = todayKey();
   if(state.xpDay !== t){ state.xpDay = t; state.xp = 0; }
   state.xp += n;
+  state.history = state.history || {};
+  state.history[t] = Math.max(0, (+state.history[t] || 0) + (+n || 0));
   if(state.streak.last !== t){
     state.streak.count = (state.streak.last === yesterdayKey()) ? state.streak.count + 1 : 1;
     state.streak.last = t;
@@ -214,13 +221,17 @@ function ttsChunk(text){               // длинный текст → по п�
    1) голос + пауза после cancel() (Android глотает speak() в том же тике),
    2) resume() после cancel (iOS-фикс) и повторный выбор голоса,
    3) без u.voice — голос выбирает сама система. */
-function ttsAttempt(text, lang, seq, attempt, onDone){
+function speechRateFor(lang, rateMul){
+  const baseRate = lang === "zh" ? 0.85 : lang === "ru" ? 1 : 0.9;
+  const rate = baseRate * ((state.rate || 0.9) / 0.9) * (rateMul || 1);
+  return Math.max(0.5, Math.min(1.5, rate));
+}
+function ttsAttempt(text, lang, seq, attempt, onDone, rateMul){
   if(seq !== speakSeq) return;
   const tok = {};
   curTok = tok;
   const L = ttsLangOf(lang);
-  const baseRate = lang === "zh" ? 0.85 : lang === "ru" ? 1 : 0.9;
-  const rate = Math.max(0.5, Math.min(1.5, baseRate * ((state.rate || 0.9) / 0.9)));
+  const rate = speechRateFor(lang, rateMul);
   try{ speechSynthesis.cancel(); }catch(e){}
   try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
   setTimeout(() => {
@@ -235,7 +246,7 @@ function ttsAttempt(text, lang, seq, attempt, onDone){
       if(ka){ clearInterval(ka); ka = 0; }
       if(seq !== speakSeq || curTok !== tok) return;
       if(ok){ if(onDone) onDone(); }
-      else if(attempt < 2) ttsAttempt(text, lang, seq, attempt + 1, onDone);
+      else if(attempt < 2) ttsAttempt(text, lang, seq, attempt + 1, onDone, rateMul);
       else ttsWarn(lang);
     };
     u.onstart = () => { started = true; };
@@ -260,14 +271,14 @@ function ttsWarn(lang){
   if(hint && !hint.textContent) hint.textContent = msg;
   try{ toast(msg); }catch(e){}
 }
-function speak(text, lang){
+function speak(text, lang, rateMul){
   if(!TTS.supported || !text) return;
   TTS.load();
   const seq = ++speakSeq;
   const parts = ttsChunk(text);
   const step = i => {
     if(seq !== speakSeq || i >= parts.length) return;
-    ttsAttempt(parts[i], lang, seq, 0, () => step(i + 1));
+    ttsAttempt(parts[i], lang, seq, 0, () => step(i + 1), rateMul);
   };
   step(0);
 }
@@ -1624,6 +1635,15 @@ function dueCards(lang, theme){
   });
   return {due, fresh};
 }
+function mistakeCards(lang, theme){
+  const out = [];
+  wordsOf(lang).forEach(w => {
+    if(theme && w.t !== theme) return;
+    const c = srsGet(lang, w.w);
+    if(c && (+c.lapses || 0) > 0) out.push(w);
+  });
+  return out;
+}
 function themeCounts(lang){
   const counts = {};
   wordsOf(lang).forEach(w => { counts[w.t] = (counts[w.t] || 0) + 1; });
@@ -1649,17 +1669,21 @@ function syncCardSetup(){
 }
 function cardCandidates(){
   const {due, fresh} = dueCards(cLangC, state.cardTheme || "");
+  const mistakes = mistakeCards(cLangC, state.cardTheme || "");
   const deck = state.cardDeck || "all";
   const size = +state.cardSize || 10;
-  const pool = deck === "due" ? shuffle(due) : deck === "new" ? shuffle(fresh) : [...shuffle(due), ...shuffle(fresh)];
-  return {due, fresh, pool, size, deck};
+  const pool = deck === "due" ? shuffle(due)
+    : deck === "new" ? shuffle(fresh)
+    : deck === "mistakes" ? shuffle(mistakes)
+    : [...shuffle(due), ...shuffle(fresh)];
+  return {due, fresh, mistakes, pool, size, deck};
 }
 function renderCardsStats(){
-  const {due, fresh, pool, size} = cardCandidates();
+  const {due, fresh, mistakes, pool, size} = cardCandidates();
   const total = wordsOf(cLangC).length;
   const inSrs = Object.keys(state.srs[cLangC] || {}).length;
   $("#cardsStats").textContent =
-    `В словаре: ${total} · в колоде SRS: ${inSrs} · ждут повторения: ${due.length} · новых: ${fresh.length}`;
+    `В словаре: ${total} · в колоде SRS: ${inSrs} · ждут повторения: ${due.length} · новых: ${fresh.length} · ошибок: ${mistakes.length}`;
   const cnt = $("#startCount");
   if(cnt) cnt.textContent = "(" + Math.min(size, pool.length) + ")";
   const sb = $("#startSession");
@@ -1719,6 +1743,57 @@ function renderForecast(){
 
 let srsUndo = [], srsStats = null;
 
+function persistCardSession(){
+  if(!queue.length || !srsStats || idx >= queue.length) return;
+  state.cardSession = {
+    lang: cLangC,
+    words: queue.map(w => w.w),
+    idx,
+    stats: {
+      again: srsStats.again || 0,
+      hard: srsStats.hard || 0,
+      good: srsStats.good || 0,
+      easy: srsStats.easy || 0,
+      log: (srsStats.log || []).map(x => ({w: x.w, g: x.g})),
+    },
+  };
+  save();
+}
+function restoreCardSession(){
+  const cs = state.cardSession;
+  if(!cs || typeof cs !== "object") return false;
+  if(cs.lang !== cLangC || !Array.isArray(cs.words) || !Number.isInteger(cs.idx)){
+    state.cardSession = null; save(); return false;
+  }
+  const byW = new Map(wordsOf(cLangC).map(w => [w.w, w]));
+  const savedQueue = cs.words.map(k => byW.get(k)).filter(Boolean);
+  if(!savedQueue.length || cs.idx < 0 || cs.idx >= savedQueue.length){
+    state.cardSession = null; save(); return false;
+  }
+  queue = savedQueue;
+  idx = cs.idx;
+  const st = cs.stats || {};
+  srsStats = {
+    again: Math.max(0, +st.again || 0),
+    hard: Math.max(0, +st.hard || 0),
+    good: Math.max(0, +st.good || 0),
+    easy: Math.max(0, +st.easy || 0),
+    log: Array.isArray(st.log)
+      ? st.log.filter(x => x && byW.has(x.w)).map(x => ({w: x.w, g: +x.g || 0}))
+      : [],
+  };
+  srsUndo = [];
+  gradeLock = false;
+  $("#flashSummary").hidden = true;
+  $("#flashSummary").innerHTML = "";
+  $("#flashcard").hidden = false;
+  $("#flashHint").hidden = false;
+  $("#flashWrap").hidden = false;
+  showCard(true);
+  toast("Сессия карточек восстановлена");
+  return true;
+}
+
 function startSession(customWords){
   let picked;
   if(Array.isArray(customWords)){
@@ -1741,6 +1816,7 @@ function startSession(customWords){
   $("#flashHint").hidden = false;
   $("#flashBtns").hidden = true;
   $("#flashWrap").hidden = false;
+  persistCardSession();
   showCard();
 }
 $("#startSession").onclick = () => startSession();
@@ -1779,7 +1855,7 @@ function backHtml(w, lang){
     <div class="flash-ru">${w.ru}</div><button class="speak" style="margin-top:10px"><svg class="ic"><use href="#i-volume"/></svg></button>`;
 }
 
-function showCard(){
+function showCard(silent){
   const w = queue[idx];
   if(!w) return;
   const lang = cLangC;
@@ -1791,6 +1867,7 @@ function showCard(){
   if(ubtn) ubtn.hidden = !srsUndo.length;
   $("#flashBox").textContent = card
     ? `score ${card.s} · ease ${card.e.toFixed(2)} · через ${Math.max(0, Math.round((card.due - Date.now())/86400000))} д`
+      + ((+card.lapses || 0) > 0 ? ` · ошибок: ${card.lapses}` : "")
     : "новое слово";
   $("#flashcard").classList.remove("flipped");
   $("#flashBtns").hidden = true;
@@ -1821,7 +1898,7 @@ function showCard(){
       if(!ok) ob.querySelectorAll(".mc-opt").forEach(x => { if(norm(x.dataset.o) === norm(w.ru)) x.classList.add("right"); });
       setTimeout(() => grade(ok ? 2 : 0), 700);
     });
-    if(state.autoSpeak && state.cardShow === "pa") sched(() => speak(w.w, lang), 300);
+    if(!silent && state.autoSpeak && state.cardShow === "pa") sched(() => speak(w.w, lang), 300);
     return;
   }else{ // input
     $("#flashFront").innerHTML = frontHtml(w, lang, state.cardShow === "p" || state.cardShow === "pa" ? "w" : state.cardShow) +
@@ -1840,11 +1917,11 @@ function showCard(){
     };
     $("#answerCheck").onclick = check;
     inp.onkeydown = e => { if(e.key === "Enter") check(); };
-    setTimeout(() => inp.focus(), 200);
-    if(state.autoSpeak) sched(() => speak(w.w, lang), 300);
+    if(!silent) setTimeout(() => inp.focus(), 200);
+    if(!silent && state.autoSpeak) sched(() => speak(w.w, lang), 300);
     return;
   }
-  if(state.autoSpeak && (state.cardShow === "pa" || state.cardShow === "w" || state.cardShow === "wp"))
+  if(!silent && state.autoSpeak && (state.cardShow === "pa" || state.cardShow === "w" || state.cardShow === "wp"))
     sched(() => speak(w.w, lang), 300);
 }
 
@@ -1895,6 +1972,13 @@ function grade(g){
     c.s = Math.min(500, c.s + Math.round(150 * c.e));
     c.e = Math.min(3.0, c.e + 0.1);
   }
+  if(g <= 1){
+    c.lapses = (+c.lapses || 0) + 1;
+    c.lastWrong = Date.now();
+  }else{
+    c.lapses = 0;
+    delete c.lastWrong;
+  }
   c.due = Date.now() + Math.max(600000, c.s / 100 * 86400000); // ≥10 мин, иначе score/100 дней
   srsPut(cLangC, w.w, c);
   if(g >= 2){ state.learned[cLangC] = state.learned[cLangC] || {}; state.learned[cLangC][w.w] = true; }
@@ -1904,12 +1988,12 @@ function grade(g){
     srsStats.log.push({w:w.w, g});
   }
   addXp(3);
-  save();
   idx++;
   if(idx >= queue.length){
     finishSession();
     return;
   }
+  persistCardSession();
   showCard();
 }
 
@@ -1954,6 +2038,8 @@ function finishSession(){
   const ubtn = $("#flashUndo");
   if(ubtn) ubtn.hidden = !srsUndo.length;
   renderCardsStats(); renderWords(); renderHome();
+  state.cardSession = null;
+  save();
   toast("Сессия завершена");
 }
 
@@ -1967,6 +2053,7 @@ $("#flashSummary").onclick = e => {
   }else{
     $("#flashWrap").hidden = true;
     queue = []; idx = 0; srsUndo = []; srsStats = null;
+    state.cardSession = null; save();
   }
 };
 
@@ -1994,7 +2081,7 @@ function undoGrade(){
   $("#flashSummary").innerHTML = "";
   $("#flashcard").hidden = false;
   $("#flashHint").hidden = false;
-  save(); renderCardsStats(); renderWords(); renderHome();
+  persistCardSession(); renderCardsStats(); renderWords(); renderHome();
   showCard();
 }
 $("#flashUndo").onclick = undoGrade;
@@ -2215,10 +2302,15 @@ function dictFiltered(){
   const q = normSearch($("#wordSearch").value.trim());
   const th = $("#wordTheme").value;
   const onlyNew = $("#onlyNew").checked;
+  const onlyMist = $("#onlyMistakes") ? $("#onlyMistakes").checked : false;
   const sort = $("#wordSort") ? $("#wordSort").value : "orig";
   let arr = list.filter(w => {
     if(th && w.t !== th) return false;
     if(onlyNew && state.learned[wLang]?.[w.w]) return false;
+    if(onlyMist){
+      const c = srsGet(wLang, w.w);
+      if(!c || !(+c.lapses > 0)) return false;
+    }
     if(q){
       const hay = normSearch([w.w, w.p || "", w.tr || "", w.ru || ""].join("\n"));
       if(!hay.includes(q)) return false;
@@ -2234,10 +2326,33 @@ function dictFiltered(){
   return arr;
 }
 
+function dictFiltersActive(){
+  return !!(
+    ($("#wordSearch") && $("#wordSearch").value.trim()) ||
+    ($("#wordTheme") && $("#wordTheme").value) ||
+    ($("#onlyNew") && $("#onlyNew").checked) ||
+    ($("#onlyMistakes") && $("#onlyMistakes").checked) ||
+    ($("#wordSort") && $("#wordSort").value !== "orig")
+  );
+}
+function syncDictReset(){
+  const b = $("#resetDictFilters");
+  if(b) b.hidden = !dictFiltersActive();
+}
+function resetDictFilters(){
+  const s = $("#wordSearch"); if(s) s.value = "";
+  const th = $("#wordTheme"); if(th) th.value = "";
+  const on = $("#onlyNew"); if(on) on.checked = false;
+  const om = $("#onlyMistakes"); if(om) om.checked = false;
+  const so = $("#wordSort"); if(so) so.value = "orig";
+  wLimit = W_PAGE;
+  renderWords();
+}
 function renderWords(){
   const list = wordsOf(wLang);
   const filtered = dictFiltered();
   lastDictFiltered = filtered;
+  syncDictReset();
   $("#wordCount").textContent = `изучено ${list.filter(w => state.learned[wLang]?.[w.w]).length} / ${list.length}`;
   const page = filtered.slice(0, wLimit);
   $("#wordsGrid").innerHTML = page.map(w => {
@@ -2260,7 +2375,7 @@ function renderWords(){
     (filtered.length > page.length
       ? `<button class="btn words-more" id="wordsMore">Показать ещё ${Math.min(W_PAGE, filtered.length - page.length)} (всего ${filtered.length})</button>`
       : "") ||
-    `<div class="muted">Ничего не найдено</div>`;
+    `<div class="words-empty"><b>Ничего не найдено</b><span class="muted">Попробуйте изменить запрос или сбросить фильтры</span></div>`;
   const more = $("#wordsMore");
   if(more) more.onclick = () => { wLimit += W_PAGE; renderWords(); };
   const sw = $("#studyWords");
@@ -2299,9 +2414,10 @@ function renderWordModal(){
      <div class="word-ru wm-ru">${esc(w.ru)}</div>
      <div class="wm-acts">
        <button class="btn" data-wa="speak"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Озвучить</button>
+       <button class="btn" data-wa="slow"><svg class="ic ic-sm"><use href="#i-volume"/></svg>Медленно</button>
        <button class="btn ${learned ? "" : "primary"}" data-wa="learn">${learned ? "✗ Снять ✓" : "✓ Выучено"}</button>
        <button class="btn ${inSrs ? "" : "primary"}" data-wa="add">${inSrs ? ico("x","ic-sm") : ico("plus","ic-sm")}${inSrs ? "Убрать из колоды" : "В колоду"}</button>
-       <button class="btn primary" data-wa="study"><svg class="ic ic-sm"><use href="#i-play"/></svg>Учить слово</button>
+       <button class="btn primary wm-study" data-wa="study"><svg class="ic ic-sm"><use href="#i-play"/></svg>Учить слово</button>
      </div>`;
 }
 function openWordModal(w){
@@ -2339,6 +2455,7 @@ $("#wordModalBody").onclick = e => {
   const w = wordModalW, key = w.w;
   const a = b.dataset.wa;
   if(a === "speak"){ speak(key, wLang); return; }
+  if(a === "slow"){ speak(key, wLang, 0.65); return; }
   if(a === "learn"){
     state.learned[wLang] = state.learned[wLang] || {};
     state.learned[wLang][key] = !state.learned[wLang][key];
@@ -2399,6 +2516,10 @@ $("#wordSearch").oninput = () => {
 $("#wordTheme").onchange = () => { wLimit = W_PAGE; renderWords(); };
 $("#wordSort").onchange = () => { wLimit = W_PAGE; renderWords(); };
 $("#onlyNew").onchange = () => { wLimit = W_PAGE; renderWords(); };
+const onlyMistEl = $("#onlyMistakes");
+if(onlyMistEl) onlyMistEl.onchange = () => { wLimit = W_PAGE; renderWords(); };
+const resetDictEl = $("#resetDictFilters");
+if(resetDictEl) resetDictEl.onclick = resetDictFilters;
 document.addEventListener("keydown", e => {
   if(e.key === "Escape" && wordModalW){ closeWordModal(); return; }
   if(e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey &&
@@ -2450,6 +2571,7 @@ function setLearnLang(lang){
     $("#flashWrap").hidden = true; queue = []; idx = 0;
     srsUndo = []; srsStats = null;
     const fs = $("#flashSummary"); if(fs){ fs.hidden = true; fs.innerHTML = ""; }
+    state.cardSession = null; save();
   }
   aUnit = "all"; hearQ = []; hearI = 0; wLimit = W_PAGE;
   fillAudioUnitSelect();
@@ -2482,6 +2604,46 @@ function renderRoadmap(){
     else b.innerHTML = ico("chevron-right");
   });
 }
+function weekActivity(){
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const hist = state.history || {};
+  const locale = forecastLocale();
+  const out = [];
+  for(let i = 6; i >= 0; i--){
+    const d = new Date(now.getTime());
+    d.setDate(now.getDate() - i);
+    const key = dayKey(d);
+    let label;
+    if(i === 0) label = (typeof window.t === "function") ? window.t("Сегодня") : "Сегодня";
+    else{
+      try{ label = d.toLocaleDateString(locale, {weekday:"short"}); }
+      catch(e){ label = key.slice(5); }
+    }
+    out.push({key, xp: Math.max(0, +hist[key] || 0), today: i === 0, label});
+  }
+  return out;
+}
+function renderWeekActivity(){
+  const bars = $("#weekBars");
+  if(!bars) return;
+  const days = weekActivity();
+  const total = days.reduce((s, d) => s + d.xp, 0);
+  const max = Math.max(1, +state.goal || 100, ...days.map(d => d.xp));
+  const sum = $("#weekSum");
+  if(sum){
+    const label = (typeof window.t === "function") ? window.t("XP за 7 дней") : "XP за 7 дней";
+    sum.textContent = `${label}: ${total} XP`;
+  }
+  bars.innerHTML = days.map(d => {
+    const h = d.xp ? Math.max(8, Math.round(d.xp / max * 100)) : 0;
+    const lbl = esc(d.label);
+    return `<div class="week-col${d.today ? " today" : ""}" role="img" aria-label="${lbl}: ${d.xp} XP">` +
+      `<span class="week-val${d.xp ? "" : " zero"}">${d.xp}</span>` +
+      `<span class="week-track"><span class="week-bar" style="height:${h}%"></span></span>` +
+      `<span class="week-day">${lbl}</span></div>`;
+  }).join("");
+}
 function renderHome(){
   const h = new Date().getHours();
   $("#hGreet").textContent = h < 6 ? "Доброй ночи!" : h < 12 ? "Доброе утро!" : h < 18 ? "Добрый день!" : "Добрый вечер!";
@@ -2511,6 +2673,7 @@ function renderHome(){
     cbtn.onclick = () => goTab("audio");
   }
   renderRoadmap();
+  renderWeekActivity();
   renderTop();
 }
 $$("#learnLangSeg .seg-btn").forEach(b => b.onclick = () => setLearnLang(b.dataset.lang));
@@ -3004,6 +3167,7 @@ setLearnLang(state.lang);
 renderTop();
 renderCourse();
 renderCardsStats();
+restoreCardSession();
 renderWords();
 renderSpeak();
 renderNotes();
