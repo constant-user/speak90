@@ -268,5 +268,19 @@ if(unusedIcons.length) console.log('note: unused svg symbols:', unusedIcons.join
 const idList = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 const dupIds = [...new Set(idList.filter((v, i) => idList.indexOf(v) !== i))];
 if(dupIds.length) fail('duplicate ids in html:', dupIds);
+// Проверяем чистую функцию без запуска браузерной части app.js.
+const matcherSource = fs.readFileSync('app.js','utf8').match(/^function matchesTranslation\([\s\S]*?^\}/m);
+if(!matcherSource) fail('matchesTranslation missing');
+else {
+  const match = new Function(matcherSource[0] + '\nreturn matchesTranslation;')();
+  for(const [input, expected, ok] of [
+    ['кот','какой, который',false], ['который','какой, который',true],
+    ['и','с, и',true], ['  ВСЕ   ВМЕСТЕ!','все, все вместе',true],
+    ['елка','ёлка',true], ['cat','cat / feline',true],
+    ['предложение','частица (предложение)',false], ['частица','частица (предложение)',true],
+    ['...','тест',false], ['не знаю','незнаю',false],
+    ['книга','книга; том',true], ['на','на самом деле',false]
+  ]) if(match(input, expected) !== ok) fail('translation:', input, expected);
+}
 console.log(errs ? `ERRORS: ${errs}` : 'ALL CHECKS PASSED');
 process.exitCode = errs ? 1 : 0;
