@@ -341,6 +341,18 @@ function recognize(lang){
   });
 }
 function norm(s){ return (s||"").toLowerCase().replace(/[.,!?;:،؟！？\s]/g,""); }
+// Принимаем целый перевод или отдельное словарное значение.
+// Разделители внутри пояснений не начинают новый вариант ответа.
+function matchesTranslation(value, translation){
+  const clean = s => s.normalize("NFC").toLowerCase().replace(/ё/g,"е")
+    .replace(/[.!?؟。！？…]/g,"").replace(/\s+/g," ").trim();
+  const answer = clean(value);
+  if(!/[\p{L}\p{N}]/u.test(answer)) return false;
+  if(answer === clean(translation)) return true;
+  const meanings = translation.replace(/\([^()]*\)/g," ");
+  return [meanings, ...meanings.split(/[,;،؛/]/)].some(part => clean(part) === answer);
+}
+
 function lev(a,b){
   const m = a.length, n = b.length;
   if(!m) return n; if(!n) return m;
@@ -1057,11 +1069,9 @@ function drawQuestion(body, done){
     body.querySelectorAll(".mc-opt").forEach(b => b.disabled = true);
     const qiEl = body.querySelector("#quizInput"); if(qiEl) qiEl.disabled = true;
     const qcEl = body.querySelector("#quizCheck"); if(qcEl) qcEl.disabled = true;
-    const v = norm(val);
-    // для выбора — строгое совпадение; для ввода допускаем частичное (опечатки)
     const ok = q.type === "input"
-      ? (v === norm(q.ans) || (v.length >= 3 && norm(q.ans).includes(v)))
-      : v === norm(q.ans);
+      ? matchesTranslation(val, q.ans)
+      : norm(val) === norm(q.ans);
     const fb = $("#quizFb");
     if(ok){
       quiz.correct++;
@@ -1089,7 +1099,7 @@ function drawQuestion(body, done){
     qi.focus();
     const chk = () => answer(qi.value);
     $("#quizCheck").onclick = chk;
-    qi.onkeydown = e => { if(e.key === "Enter") chk(); };
+    qi.onkeydown = e => { if(e.key === "Enter" && !e.isComposing && !e.repeat && qi.value.trim()) chk(); };
   }
 }
 function lang0(){ return quiz ? quiz.lang : "zh"; }
@@ -1911,12 +1921,12 @@ function showCard(silent){
       if(ckLock) return;
       ckLock = true;
       const v = inp.value.trim();
-      const ok = v && (norm(v) === norm(w.ru) || (norm(v).length >= 3 && norm(w.ru).includes(norm(v))));
+      const ok = matchesTranslation(v, w.ru);
       $("#flashcard").classList.add("flipped");
       setTimeout(() => grade(ok ? 2 : 0), ok ? 600 : 1600);
     };
     $("#answerCheck").onclick = check;
-    inp.onkeydown = e => { if(e.key === "Enter") check(); };
+    inp.onkeydown = e => { if(e.key === "Enter" && !e.isComposing && !e.repeat && inp.value.trim()) check(); };
     if(!silent) setTimeout(() => inp.focus(), 200);
     if(!silent && state.autoSpeak) sched(() => speak(w.w, lang), 300);
     return;
