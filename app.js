@@ -2576,8 +2576,8 @@ function setLearnLang(lang){
   $$("#learnLangSeg .seg-btn, #courseLangSeg .seg-btn, #audioLangSeg .seg-btn, #cardLangSeg .seg-btn, #speakLangSeg .seg-btn, #wordLangSeg .seg-btn")
     .forEach(x => x.classList.toggle("active", x.dataset.lang === lang));
   if(cur && cur.lang !== lang) closeLesson();
-  if(!$("#flashWrap").hidden){
-    if(changed) toast("Сессия закрыта: другой язык карточек");
+  if(changed && !$("#flashWrap").hidden){
+    toast("Сессия закрыта: другой язык карточек");
     $("#flashWrap").hidden = true; queue = []; idx = 0;
     srsUndo = []; srsStats = null;
     const fs = $("#flashSummary"); if(fs){ fs.hidden = true; fs.innerHTML = ""; }
@@ -2654,6 +2654,36 @@ function renderWeekActivity(){
       `<span class="week-day">${lbl}</span></div>`;
   }).join("");
 }
+// Быстрый старт не меняет настройки обычной колоды.
+function quickDeck(lang){
+  const {due, fresh} = dueCards(lang, "");
+  const mistakes = due.length ? [] : mistakeCards(lang, "");
+  const pool = due.length ? due : mistakes.length ? mistakes : fresh;
+  const label = due.length ? "К повторению" : mistakes.length ? "Ошибки" : "Новые";
+  return {label, words: shuffle(pool).slice(0, 5)};
+}
+
+function renderQuickCards(){
+  const btn = $("#quickCards");
+  const active = () => !$("#flashWrap").hidden && idx < queue.length;
+  const resume = active();
+  const deck = resume ? null : quickDeck(state.lang);
+  btn.hidden = !resume && !deck.words.length;
+  if(btn.hidden) return;
+  const label = resume ? "Продолжить" : deck.label;
+  const count = resume ? `${idx+1}/${queue.length}` : deck.words.length;
+  btn.innerHTML = `${ico("layers")}<span>Карточки</span> · <span>${label}</span><b>${count}</b>`;
+  btn.onclick = () => {
+    const words = active() ? null : quickDeck(state.lang).words;
+    goTab("cards");
+    if(words && words.length) startSession(words);
+    if(!active()) return;
+    const target = state.cardTest === "input" ? $("#answerInput") : $("#flashcard");
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"center", behavior:REDUCED_MOTION.matches ? "auto" : "smooth"});
+  };
+}
+
 function renderHome(){
   const h = new Date().getHours();
   $("#hGreet").textContent = h < 6 ? "Доброй ночи!" : h < 12 ? "Доброе утро!" : h < 18 ? "Добрый день!" : "Добрый вечер!";
@@ -2664,6 +2694,7 @@ function renderHome(){
   $("#hUnitsLabel").textContent = lang === "ar" ? "юнитов араб." : lang === "en" ? "юнитов англ." : "юнитов кит.";
   $("#learnLangMeta").textContent = `${done} из ${units.length} юнитов пройдено`;
   $("#hDue").textContent = dueTotal(lang);
+  renderQuickCards();
 
   const ref = resumeRef(lang);
   const cbtn = $("#continueBtn");
@@ -2671,9 +2702,12 @@ function renderHome(){
     const u = findUnit(lang, ref.uid);
     const st = STAGES[ref.stage];
     $("#hNext").textContent = `${langName(lang)} · юнит ${u.n} «${u.title}»`;
+    const completed = uStages(lang, ref.uid);
     $("#continueInfo").innerHTML = `
       <div class="hero-goal">${esc(u.goal)}</div>
-      <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из ${STAGES.length}: ${st.name}</div>`;
+      <div class="cont-stage">${ico(st.icon)} Этап ${ref.stage+1} из ${STAGES.length}: ${st.name}</div>
+      <div class="lesson-track" aria-hidden="true">${STAGES.map((_, i) =>
+        `<i class="${completed[i] ? "done" : i === ref.stage ? "current" : ""}"></i>`).join("")}</div>`;
     cbtn.innerHTML = `${ico("play")} ${(done === 0 && ref.stage === 0) ? "Начать первый урок" : "Продолжить урок"}`;
     cbtn.onclick = () => { goTab("course"); openLesson(lang, ref.uid, ref.stage); };
   }else{
@@ -3177,7 +3211,7 @@ setLearnLang(state.lang);
 renderTop();
 renderCourse();
 renderCardsStats();
-restoreCardSession();
+if(restoreCardSession()) renderQuickCards();
 renderWords();
 renderSpeak();
 renderNotes();
