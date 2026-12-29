@@ -282,5 +282,18 @@ else {
     ['книга','книга; том',true], ['на','на самом деле',false]
   ]) if(match(input, expected) !== ok) fail('translation:', input, expected);
 }
+// Быстрый старт с главной. Проверяем приоритет, размер и пустую колоду.
+const quickSource = fs.readFileSync('app.js','utf8').match(/^function quickDeck\([\s\S]*?^\}/m);
+if(!quickSource) fail('quickDeck missing');
+else {
+  const quick = new Function('dueCards','mistakeCards','shuffle',
+    quickSource[0] + '\nreturn quickDeck;')(
+    lang => ({due: lang === 'zh' ? ['due'] : [], fresh: lang === 'empty' ? [] : [1,2,3,4,5,6]}),
+    lang => ['zh','ar'].includes(lang) ? ['wrong'] : [], a => a);
+  if(quick('zh').words.join() !== 'due') fail('quick: due first');
+  if(quick('ar').words.join() !== 'wrong') fail('quick: mistakes before new');
+  if(quick('en').words.length !== 5) fail('quick: limit');
+  if(quick('empty').words.length) fail('quick: empty');
+}
 console.log(errs ? `ERRORS: ${errs}` : 'ALL CHECKS PASSED');
 process.exitCode = errs ? 1 : 0;
